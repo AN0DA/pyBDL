@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1483,10 +1483,10 @@ fails entirely (for example DNS failure or timeout).</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl.api.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDLHTTPError</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">&quot;invalid-id&quot;</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">"invalid-id"</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">except</span> <span class="n">BDLHTTPError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;HTTP </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Body: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response_body</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"HTTP </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2"> from </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Body: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">response_body</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Useful attributes:</p>
 <ul>
@@ -1500,9 +1500,9 @@ structure, missing required fields).</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl.api.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDLResponseError</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">&quot;3643&quot;</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">"3643"</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="k">except</span> <span class="n">BDLResponseError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unexpected payload: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">payload</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unexpected payload: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">payload</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="bdlratelimiterror">BDLRateLimitError<a class="headerlink" href="#bdlratelimiterror" title="Permanent link">&para;</a></h2>
 <p>Raised when the client-side quota is exhausted and <code>raise_on_rate_limit=True</code>
@@ -1510,25 +1510,25 @@ is configured. The default behavior is to wait, not raise.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDL</span><span class="p">,</span> <span class="n">BDLConfig</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl.api.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDLRateLimitDelayError</span><span class="p">,</span> <span class="n">BDLRateLimitError</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">config</span> <span class="o">=</span> <span class="n">BDLConfig</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">&quot;...&quot;</span><span class="p">,</span> <span class="n">raise_on_rate_limit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">config</span> <span class="o">=</span> <span class="n">BDLConfig</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span> <span class="n">raise_on_rate_limit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">bdl</span> <span class="o">=</span> <span class="n">BDL</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">&quot;3643&quot;</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">"3643"</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">except</span> <span class="n">BDLRateLimitDelayError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Would need to wait </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">actual_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s (max allowed: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">max_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s)&quot;</span><span class="p">)</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Would need to wait </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">actual_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s (max allowed: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">max_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s)"</span><span class="p">)</span>
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">except</span> <span class="n">BDLRateLimitError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Quota exceeded - retry in </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">retry_after</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s&quot;</span><span class="p">)</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Quota details: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">limit_info</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Quota exceeded - retry in </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">retry_after</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Quota details: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">limit_info</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <p><code>BDLRateLimitDelayError</code> is a subclass of <code>BDLRateLimitError</code>, so catch it first.</p>
 <h2 id="catching-all-pybdl-errors">Catching all pyBDL errors<a class="headerlink" href="#catching-all-pybdl-errors" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl.api.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDLError</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">try</span><span class="p">:</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">&quot;3643&quot;</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">bdl</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">get_data_by_variable</span><span class="p">(</span><span class="s2">"3643"</span><span class="p">,</span> <span class="n">years</span><span class="o">=</span><span class="p">[</span><span class="mi">2021</span><span class="p">])</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">except</span> <span class="n">BDLError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pyBDL error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pyBDL error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="http-429-from-the-server">HTTP 429 from the server<a class="headerlink" href="#http-429-from-the-server" title="Permanent link">&para;</a></h2>
 <p>When the server responds with HTTP 429 (Too Many Requests), pyBDL retries
@@ -1547,7 +1547,7 @@ subclass) and retries with exponential backoff. Enable shared
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl.api.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDLQuotaDesyncWarning</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">&quot;once&quot;</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">BDLQuotaDesyncWarning</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"once"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">BDLQuotaDesyncWarning</span><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="api-reference">API reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 
@@ -1651,49 +1651,49 @@ subclass) and retries with exponential backoff. Enable shared
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pybdl/api/exceptions.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-13">13</a></span>
-<span class="normal"><a href="#__codelineno-0-14">14</a></span>
-<span class="normal"><a href="#__codelineno-0-15">15</a></span>
-<span class="normal"><a href="#__codelineno-0-16">16</a></span>
-<span class="normal"><a href="#__codelineno-0-17">17</a></span>
-<span class="normal"><a href="#__codelineno-0-18">18</a></span>
-<span class="normal"><a href="#__codelineno-0-19">19</a></span>
-<span class="normal"><a href="#__codelineno-0-20">20</a></span>
-<span class="normal"><a href="#__codelineno-0-21">21</a></span>
-<span class="normal"><a href="#__codelineno-0-22">22</a></span>
-<span class="normal"><a href="#__codelineno-0-23">23</a></span>
-<span class="normal"><a href="#__codelineno-0-24">24</a></span>
-<span class="normal"><a href="#__codelineno-0-25">25</a></span>
-<span class="normal"><a href="#__codelineno-0-26">26</a></span>
-<span class="normal"><a href="#__codelineno-0-27">27</a></span>
-<span class="normal"><a href="#__codelineno-0-28">28</a></span>
-<span class="normal"><a href="#__codelineno-0-29">29</a></span>
-<span class="normal"><a href="#__codelineno-0-30">30</a></span>
-<span class="normal"><a href="#__codelineno-0-31">31</a></span>
-<span class="normal"><a href="#__codelineno-0-32">32</a></span>
-<span class="normal"><a href="#__codelineno-0-33">33</a></span>
-<span class="normal"><a href="#__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a>    <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a>    <span class="n">status_code</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17"></a>    <span class="n">response_body</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18"></a>    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">status_code</span> <span class="o">=</span> <span class="n">status_code</span>
-</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">response_body</span> <span class="o">=</span> <span class="n">response_body</span>
-</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">url</span> <span class="o">=</span> <span class="n">url</span>
-</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24"></a>
-</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25"></a>    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26"></a>        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;BDL request failed&quot;</span><span class="p">]</span>
-</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27"></a>        <span class="k">if</span> <span class="n">status_code</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;with HTTP </span><span class="si">{</span><span class="n">status_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29"></a>        <span class="k">if</span> <span class="n">url</span><span class="p">:</span>
-</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;for </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31"></a>        <span class="k">if</span> <span class="n">response_body</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">):</span>
-</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;: </span><span class="si">{</span><span class="n">response_body</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33"></a>        <span class="n">message</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
-</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-16">16</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-17">17</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-18">18</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-19">19</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-20">20</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-21">21</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-34">34</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-13"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-13" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-13"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-14"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-14" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-14"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-15"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-15" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-15"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-16"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-16" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-16"></a>    <span class="n">status_code</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-17"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-17" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-17"></a>    <span class="n">response_body</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-18"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-18" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-18"></a>    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-19"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-19" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-19"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-20"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-20" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-20"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-21"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-21" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-21"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">status_code</span> <span class="o">=</span> <span class="n">status_code</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-22"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-22" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-22"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">response_body</span> <span class="o">=</span> <span class="n">response_body</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-23"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-23" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-23"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">url</span> <span class="o">=</span> <span class="n">url</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-24"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-24" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-24"></a>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-25"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-25" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-25"></a>    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-26"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-26" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-26"></a>        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"BDL request failed"</span><span class="p">]</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-27"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-27" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-27"></a>        <span class="k">if</span> <span class="n">status_code</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-28"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-28" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-28"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"with HTTP </span><span class="si">{</span><span class="n">status_code</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-29"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-29" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-29"></a>        <span class="k">if</span> <span class="n">url</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-30"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-30" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-30"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"for </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-31"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-31" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-31"></a>        <span class="k">if</span> <span class="n">response_body</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-32"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-32" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-32"></a>            <span class="n">parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">": </span><span class="si">{</span><span class="n">response_body</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-33"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-33" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-33"></a>        <span class="n">message</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span>
+</span><span id="pybdl.api.exceptions.BDLHTTPError--source--__span-0-34"><a id="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-34" name="pybdl.api.exceptions.BDLHTTPError--source--__codelineno-0-34"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -1813,11 +1813,11 @@ subclass) and retries with exponential backoff. Enable shared
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pybdl/api/exceptions.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-40">40</a></span>
-<span class="normal"><a href="#__codelineno-0-41">41</a></span>
-<span class="normal"><a href="#__codelineno-0-42">42</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">payload</span> <span class="o">=</span> <span class="n">payload</span>
-</span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-42">42</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pybdl.api.exceptions.BDLResponseError--source--__span-0-40"><a id="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-40" name="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-40"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLResponseError--source--__span-0-41"><a id="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-41" name="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-41"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">payload</span> <span class="o">=</span> <span class="n">payload</span>
+</span><span id="pybdl.api.exceptions.BDLResponseError--source--__span-0-42"><a id="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-42" name="pybdl.api.exceptions.BDLResponseError--source--__codelineno-0-42"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -1895,33 +1895,33 @@ subclass) and retries with exponential backoff. Enable shared
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pybdl/api/exceptions.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-48">48</a></span>
-<span class="normal"><a href="#__codelineno-0-49">49</a></span>
-<span class="normal"><a href="#__codelineno-0-50">50</a></span>
-<span class="normal"><a href="#__codelineno-0-51">51</a></span>
-<span class="normal"><a href="#__codelineno-0-52">52</a></span>
-<span class="normal"><a href="#__codelineno-0-53">53</a></span>
-<span class="normal"><a href="#__codelineno-0-54">54</a></span>
-<span class="normal"><a href="#__codelineno-0-55">55</a></span>
-<span class="normal"><a href="#__codelineno-0-56">56</a></span>
-<span class="normal"><a href="#__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#__codelineno-0-58">58</a></span>
-<span class="normal"><a href="#__codelineno-0-59">59</a></span>
-<span class="normal"><a href="#__codelineno-0-60">60</a></span>
-<span class="normal"><a href="#__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-48"><a id="__codelineno-0-48" name="__codelineno-0-48"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-49"><a id="__codelineno-0-49" name="__codelineno-0-49"></a>    <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-0-50"><a id="__codelineno-0-50" name="__codelineno-0-50"></a>    <span class="n">retry_after</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="__span-0-51"><a id="__codelineno-0-51" name="__codelineno-0-51"></a>    <span class="n">limit_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-52"><a id="__codelineno-0-52" name="__codelineno-0-52"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-53"><a id="__codelineno-0-53" name="__codelineno-0-53"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-54"><a id="__codelineno-0-54" name="__codelineno-0-54"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">retry_after</span> <span class="o">=</span> <span class="n">retry_after</span>
-</span><span id="__span-0-55"><a id="__codelineno-0-55" name="__codelineno-0-55"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">limit_info</span> <span class="o">=</span> <span class="n">limit_info</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span id="__span-0-56"><a id="__codelineno-0-56" name="__codelineno-0-56"></a>
-</span><span id="__span-0-57"><a id="__codelineno-0-57" name="__codelineno-0-57"></a>    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-58"><a id="__codelineno-0-58" name="__codelineno-0-58"></a>        <span class="n">periods</span> <span class="o">=</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;limit&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> req/</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">&#39;period&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">s&quot;</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;quotas&quot;</span><span class="p">,</span> <span class="p">[]))</span>
-</span><span id="__span-0-59"><a id="__codelineno-0-59" name="__codelineno-0-59"></a>        <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Rate limit exceeded (</span><span class="si">{</span><span class="n">periods</span><span class="si">}</span><span class="s2">). Retry after </span><span class="si">{</span><span class="n">retry_after</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s.&quot;</span>
-</span><span id="__span-0-60"><a id="__codelineno-0-60" name="__codelineno-0-60"></a>
-</span><span id="__span-0-61"><a id="__codelineno-0-61" name="__codelineno-0-61"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-61">61</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-48"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-48" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-48"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-49"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-49" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-49"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-50"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-50" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-50"></a>    <span class="n">retry_after</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-51"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-51" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-51"></a>    <span class="n">limit_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-52"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-52" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-52"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-53"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-53" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-53"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-54"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-54" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-54"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">retry_after</span> <span class="o">=</span> <span class="n">retry_after</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-55"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-55" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-55"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">limit_info</span> <span class="o">=</span> <span class="n">limit_info</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-56"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-56" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-56"></a>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-57"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-57" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-57"></a>    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-58"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-58" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-58"></a>        <span class="n">periods</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'limit'</span><span class="p">]</span><span class="si">}</span><span class="s2"> req/</span><span class="si">{</span><span class="n">info</span><span class="p">[</span><span class="s1">'period'</span><span class="p">]</span><span class="si">}</span><span class="s2">s"</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit_info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"quotas"</span><span class="p">,</span> <span class="p">[]))</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-59"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-59" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-59"></a>        <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Rate limit exceeded (</span><span class="si">{</span><span class="n">periods</span><span class="si">}</span><span class="s2">). Retry after </span><span class="si">{</span><span class="n">retry_after</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s."</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-60"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-60" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-60"></a>
+</span><span id="pybdl.api.exceptions.BDLRateLimitError--source--__span-0-61"><a id="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-61" name="pybdl.api.exceptions.BDLRateLimitError--source--__codelineno-0-61"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -2052,35 +2052,35 @@ subclass) and retries with exponential backoff. Enable shared
 
                   <details class="mkdocstrings-source">
                     <summary>Source code in <code>pybdl/api/exceptions.py</code></summary>
-                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-71">71</a></span>
-<span class="normal"><a href="#__codelineno-0-72">72</a></span>
-<span class="normal"><a href="#__codelineno-0-73">73</a></span>
-<span class="normal"><a href="#__codelineno-0-74">74</a></span>
-<span class="normal"><a href="#__codelineno-0-75">75</a></span>
-<span class="normal"><a href="#__codelineno-0-76">76</a></span>
-<span class="normal"><a href="#__codelineno-0-77">77</a></span>
-<span class="normal"><a href="#__codelineno-0-78">78</a></span>
-<span class="normal"><a href="#__codelineno-0-79">79</a></span>
-<span class="normal"><a href="#__codelineno-0-80">80</a></span>
-<span class="normal"><a href="#__codelineno-0-81">81</a></span>
-<span class="normal"><a href="#__codelineno-0-82">82</a></span>
-<span class="normal"><a href="#__codelineno-0-83">83</a></span>
-<span class="normal"><a href="#__codelineno-0-84">84</a></span>
-<span class="normal"><a href="#__codelineno-0-85">85</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-71"><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-72"><a id="__codelineno-0-72" name="__codelineno-0-72"></a>    <span class="bp">self</span><span class="p">,</span>
-</span><span id="__span-0-73"><a id="__codelineno-0-73" name="__codelineno-0-73"></a>    <span class="n">actual_delay</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="__span-0-74"><a id="__codelineno-0-74" name="__codelineno-0-74"></a>    <span class="n">max_delay</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span id="__span-0-75"><a id="__codelineno-0-75" name="__codelineno-0-75"></a>    <span class="n">limit_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-76"><a id="__codelineno-0-76" name="__codelineno-0-76"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-77"><a id="__codelineno-0-77" name="__codelineno-0-77"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">actual_delay</span> <span class="o">=</span> <span class="n">actual_delay</span>
-</span><span id="__span-0-78"><a id="__codelineno-0-78" name="__codelineno-0-78"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">max_delay</span> <span class="o">=</span> <span class="n">max_delay</span>
-</span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79"></a>
-</span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80"></a>    <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Required delay (</span><span class="si">{</span><span class="n">actual_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s) exceeds maximum allowed delay (</span><span class="si">{</span><span class="n">max_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s).&quot;</span>
-</span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82"></a>        <span class="n">retry_after</span><span class="o">=</span><span class="n">actual_delay</span><span class="p">,</span>
-</span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83"></a>        <span class="n">limit_info</span><span class="o">=</span><span class="n">limit_info</span><span class="p">,</span>
-</span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84"></a>        <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
-</span><span id="__span-0-85"><a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="p">)</span>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-83">83</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-84">84</a></span>
+<span class="normal"><a href="#pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-85">85</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-71"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-71" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-71"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-72"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-72" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-72"></a>    <span class="bp">self</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-73"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-73" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-73"></a>    <span class="n">actual_delay</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-74"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-74" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-74"></a>    <span class="n">max_delay</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-75"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-75" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-75"></a>    <span class="n">limit_info</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-76"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-76" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-76"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-77"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-77" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-77"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">actual_delay</span> <span class="o">=</span> <span class="n">actual_delay</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-78"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-78" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-78"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">max_delay</span> <span class="o">=</span> <span class="n">max_delay</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-79"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-79" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-79"></a>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-80"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-80" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-80"></a>    <span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Required delay (</span><span class="si">{</span><span class="n">actual_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s) exceeds maximum allowed delay (</span><span class="si">{</span><span class="n">max_delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">s)."</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-81"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-81" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-81"></a>    <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-82"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-82" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-82"></a>        <span class="n">retry_after</span><span class="o">=</span><span class="n">actual_delay</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-83"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-83" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-83"></a>        <span class="n">limit_info</span><span class="o">=</span><span class="n">limit_info</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-84"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-84" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-84"></a>        <span class="n">message</span><span class="o">=</span><span class="n">message</span><span class="p">,</span>
+</span><span id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__span-0-85"><a id="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-85" name="pybdl.api.exceptions.BDLRateLimitDelayError--source--__codelineno-0-85"></a>    <span class="p">)</span>
 </span></code></pre></div></td></tr></table></div>
                   </details>
 
@@ -2250,11 +2250,118 @@ subclass) and retries with exponential backoff. Enable shared
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "navigation.tabs", "navigation.sections", "search.suggest", "search.highlight", "navigation.expand", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["content.code.copy", "navigation.tabs", "navigation.sections", "search.suggest", "search.highlight", "navigation.expand", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
-  </body>
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
 </html>
