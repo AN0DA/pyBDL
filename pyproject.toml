@@ -8,11 +8,13 @@ license = {text = "MIT"}
 
 requires-python = ">=3.11"
 dependencies = [
-    "httpx>=0.28.1",
-    "hishel[async]>=1.0.0",
-    "pandas>=2.3.0",
-    "platformdirs>=4.0.0",
-    "tqdm>=4.66.0",
+    "anyio>=4.14.2",
+    "certifi>=2026.10.18",
+    "httpx>=0.29.0",
+    "hishel[async]>=1.3.0,<2",  # 2.x removed FilterPolicy
+    "pandas>=2.3.3",
+    "platformdirs>=4.10.0",
+    "tqdm>=4.68.3",
 ]
 
 [dependency-groups]
