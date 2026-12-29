@@ -116,12 +116,79 @@ raw = bdl.api.data.get_data_by_variable("3643", years=[2021])
 print(f"API returned {len(raw)} unit records")
 ```
 
+### Streaming Pages and Records
+
+Use `iter_data_by_variable` for large datasets. It accepts the filters of
+`get_data_by_variable` as keyword arguments. Each nonempty API page produces
+one DataFrame. A page of 100 units can produce more than 100 observations
+when multiple years are returned.
+
+``` python
+from pybdl import BDL
+
+with BDL() as bdl:
+    batches = bdl.data.iter_data_by_variable(
+        "3643", years=[2020, 2021], page_size=100, return_metadata=True
+    )
+    for frame, metadata in batches:
+        print(len(frame), metadata.get("totalCount"))
+```
+
+The async iterator works directly with `async for`.
+
+``` python
+import asyncio
+from pybdl import BDL
+
+async def count_observations():
+    count = 0
+    async with BDL() as bdl:
+        async for frame in bdl.data.aiter_data_by_variable("3643", years=[2021]):
+            count += len(frame)
+    return count
+
+print(asyncio.run(count_observations()))
+```
+
+Pandas infers types independently on each page. Process and discard each
+frame to keep memory usage bounded. Optional lookups such as
+`enrich="units"` load a complete reference table once and retain it across
+pages. The HTTP cache can also retain responses. Set `cache_backend=None`
+to disable that cache for a single pass.
+
+Every low-level API client supports `iter_pages` for complete JSON pages
+and `iter_results` for records in API order. Pass an endpoint path relative
+to the API root. Their async counterparts are `aiter_pages` and
+`aiter_results`. For raw variable pages with named filters, use
+`bdl.api.data.iter_data_by_variable` or `bdl.api.data.aiter_data_by_variable`.
+
+``` python
+from pybdl import BDL
+
+with BDL() as bdl:
+    for page in bdl.api.units.iter_pages("units", params={"level": 2}, max_pages=3):
+        print(page.get("page"), len(page["results"]))
+    for unit in bdl.api.units.iter_results("units"):
+        print(unit["id"])
+        break
+```
+
+Iteration starts on demand and follows `links.next` only after the current
+page has been consumed. An empty page or a missing next link ends the
+stream. `max_pages=0` sends no requests. Errors surface when advancing to
+the affected page. Keep the client open while consuming the iterator.
+
 ### Context Manager and Session Lifecycle
 
-`BDL` can be used as a context manager to ensure HTTP sessions and
-underlying resources are properly closed when you are done. This is
-especially important in long-running processes and scripts that should
-not leave open connections behind.
+Each `BDL` instance opens at most one sync pool and one async pool on
+first use. All endpoints share the pool for their mode. Prefer per-request
+headers since mutating a shared session affects other endpoints. Separate
+`BDL` instances and independently constructed API clients own separate pools.
+
+Closing one endpoint leaves its siblings usable. Use `with BDL()` or
+`bdl.close()` for sync sessions. For async or mixed usage, keep a client
+within one event loop and use `async with BDL()` or `await bdl.aclose()`
+to close both pools.
 
 ``` python
 from pybdl import BDL, BDLConfig
@@ -166,14 +233,13 @@ import asyncio
 from pybdl import BDL
 
 async def main():
-    bdl = BDL()
+    async with BDL() as bdl:
+        # Async access layer
+        levels_df = await bdl.levels.alist_levels()
+        variables_df = await bdl.variables.alist_variables()
 
-    # Async access layer
-    levels_df = await bdl.levels.alist_levels()
-    variables_df = await bdl.variables.alist_variables()
-
-    # Async API layer
-    levels_data = await bdl.api.levels.alist_levels()
+        # Async API layer
+        levels_data = await bdl.api.levels.alist_levels()
 
     return levels_df, variables_df, levels_data
 

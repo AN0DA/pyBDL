@@ -66,12 +66,56 @@ and from 2.26 to 1.03 MiB for the unit join. The client cases include local
 HTTP setup and exclude real network latency. Compare each case only with the
 same case in another run.
 
-## Further experiments
+## Streaming, connection reuse and async file I/O
 
-- For pagination, serve 100 fixed pages locally and record time to first page,
-  peak process memory, total rows, order and request count. Use this to evaluate
-  processing batches without retaining all pages.
-- For concurrent async clients, measure event-loop delay and p95 request latency
-  with file quota tracking enabled. Verify the total reservations across workers.
-- For live API checks, keep latency, HTTP 429 responses, retries and cache hits in
-  a separate report. Use a fixed variable, years, page size and page limit.
+The regular runner includes three more workloads. `client_five_endpoints`
+opens one client, sends five mocked GETs through distinct endpoints and
+closes the client. The pagination cases generate 100 fresh pages of 100
+records without retaining request history. They check order, count and the
+number of requests. The runner consumes `iter_results` when available and
+falls back to `fetch_all_results` on older revisions. The first-row case
+stops after the first result of an unbounded query. The full scan processes
+all 10,000 rows. Both cases exclude network time and pandas conversion.
+
+Run the additional async benchmark with real file writes and an optional
+delay per write. Use the same script and interpreter on each revision.
+
+```bash
+baseline_dir=$(mktemp -d)
+git archive 9091ec4 pybdl | tar -xf - -C "$baseline_dir"
+PYTHONPATH="$baseline_dir" .venv/bin/python -P benchmarks/run.py \
+    --repeat 15 --memory --output .cache/benchmarks/9091ec4.json
+.venv/bin/python -P benchmarks/run.py --repeat 15 --memory \
+    --compare .cache/benchmarks/9091ec4.json
+for delay in 0 5; do
+    PYTHONPATH="$baseline_dir" .venv/bin/python -P benchmarks/async_quota.py \
+        --repeat 15 --delay-ms "$delay"
+    .venv/bin/python -P benchmarks/async_quota.py \
+        --repeat 15 --delay-ms "$delay"
+done
+```
+
+Each async sample submits 20 concurrent reservations, checks the resulting
+quota and times a 1 ms heartbeat on the same event loop. The report includes
+peak heartbeat delay, p95 completion time measured from batch submission
+and elapsed time for the whole batch. Compare the medians across samples.
+
+### Local comparison with 1.1.2
+
+This run used 15 samples per case on macOS arm64, Python 3.13.11, pandas
+3.1.2, httpx 0.29.0 and hishel 1.4.0. Memory is a separate traced run.
+
+| Measurement | 9091ec4 | Updated |
+| --- | ---: | ---: |
+| Five endpoints | 18.86 ms | 4.65 ms |
+| First row | 1.69 ms | 0.08 ms |
+| Full scan | 1.96 ms | 1.78 ms |
+| Full scan peak allocations | 2.62 MiB | 0.04 MiB |
+| Peak loop delay, local disk | 6.62 ms | 0.12 ms |
+| Total batch time, local disk | 7.67 ms | 10.53 ms |
+| Peak loop delay, 5 ms added per write | 147.82 ms | 0.27 ms |
+| Total batch time, 5 ms added per write | 148.88 ms | 143.77 ms |
+
+Worker dispatch adds overhead on a fast local disk. The main gain is the
+time available to other tasks during file I/O. Keep live GUS latency,
+retries, HTTP 429 responses and HTTP cache hits in a separate report.

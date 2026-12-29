@@ -162,13 +162,24 @@ def _normalize_requested_enrichments(value: Any) -> set[str]:
     raise TypeError("enrich must be a string or a collection of strings")
 
 
-def _resolve_enrichment_flags(specs: tuple[EnrichmentSpec, ...], kwargs: dict[str, Any]) -> dict[str, bool]:
-    requested = _normalize_requested_enrichments(kwargs.pop("enrich", None))
-    flags: dict[str, bool] = {}
+def select_enrichments(specs: tuple[EnrichmentSpec, ...], enrich: Any) -> tuple[EnrichmentSpec, ...]:
+    """Resolve the requested lookup tables once per call or stream."""
+    requested = _normalize_requested_enrichments(enrich)
+    return tuple(spec for spec in specs if spec.flag in requested or spec.flag.removeprefix("enrich_") in requested)
+
+
+def enrich_frame(access: BaseAccess, df: pd.DataFrame, specs: tuple[EnrichmentSpec, ...]) -> pd.DataFrame:
     for spec in specs:
-        short_name = spec.flag.removeprefix("enrich_")
-        flags[spec.flag] = short_name in requested or spec.flag in requested
-    return flags
+        if _needs_enrichment(df, spec):
+            df = _merge_enrichment(df, _get_lookup(access, spec), spec)
+    return df
+
+
+async def aenrich_frame(access: BaseAccess, df: pd.DataFrame, specs: tuple[EnrichmentSpec, ...]) -> pd.DataFrame:
+    for spec in specs:
+        if _needs_enrichment(df, spec):
+            df = _merge_enrichment(df, await _get_lookup_async(access, spec), spec)
+    return df
 
 
 def with_enrichment(*specs: EnrichmentSpec) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
@@ -205,28 +216,20 @@ def with_enrichment(*specs: EnrichmentSpec) -> Callable[[Callable[..., Any]], Ca
 
             @wraps(func)
             async def async_wrapper(self: BaseAccess, *args: Any, **kwargs: Any) -> Any:
-                flags = _resolve_enrichment_flags(specs, kwargs)
+                selected = select_enrichments(specs, kwargs.pop("enrich", None))
                 result = await func(self, *args, **kwargs)
                 df, metadata = _split_result(result)
-                for spec in specs:
-                    if flags[spec.flag] and _needs_enrichment(df, spec):
-                        lookup_df = await _get_lookup_async(self, spec)
-                        df = _merge_enrichment(df, lookup_df, spec)
-                return _recombine_result(df, metadata)
+                return _recombine_result(await aenrich_frame(self, df, selected), metadata)
 
             async_wrapper.__signature__ = _updated_signature(func)  # type: ignore[attr-defined]
             return async_wrapper
 
         @wraps(func)
         def wrapper(self: BaseAccess, *args: Any, **kwargs: Any) -> Any:
-            flags = _resolve_enrichment_flags(specs, kwargs)
+            selected = select_enrichments(specs, kwargs.pop("enrich", None))
             result = func(self, *args, **kwargs)
             df, metadata = _split_result(result)
-            for spec in specs:
-                if flags[spec.flag] and _needs_enrichment(df, spec):
-                    lookup_df = _get_lookup(self, spec)
-                    df = _merge_enrichment(df, lookup_df, spec)
-            return _recombine_result(df, metadata)
+            return _recombine_result(enrich_frame(self, df, selected), metadata)
 
         wrapper.__signature__ = _updated_signature(func)  # type: ignore[attr-defined]
         return wrapper

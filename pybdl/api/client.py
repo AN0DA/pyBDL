@@ -3,7 +3,7 @@ import time
 import warnings
 from collections.abc import AsyncIterator, Iterator, Mapping
 from threading import Lock
-from typing import Any, Literal, cast, overload
+from typing import Any, Literal, Self, cast, overload
 
 import httpx
 from tqdm import tqdm
@@ -24,52 +24,40 @@ FormatLiteral = Literal["json", "jsonapi", "xml"]
 AcceptHeaderLiteral = Literal["application/json", "application/vnd.api+json", "application/xml"]
 
 
-class BaseAPIClient:
-    """Base client for BDL API interactions with both sync and async support.
+class _ClientResources:
+    """Lazy pools and per-mode quota budgets belonging to one BDL or standalone endpoint."""
 
-    This class provides:
-    - Authentication and request caching
-    - Proxy configuration
-    - Response handling
-    - Paginated fetching with optional progress bars (sync & async)
-    """
-
-    def __init__(self, config: BDLConfig, extra_headers: dict[str, str] | None = None):
-        """
-        Initialize base API client for BDL.
-
-        Args:
-            config: BDL configuration object.
-            extra_headers: Optional extra headers (e.g., Accept-Language) to include in requests.
-        """
+    def __init__(self, config: BDLConfig, extra_headers: dict[str, str] | None = None) -> None:
         self.config = config
         is_registered = bool(config.api_key)
         quotas: QuotaMap = cast(
             QuotaMap,
             config.custom_quotas if config.custom_quotas is not None else DEFAULT_QUOTAS,
         )
-        self._quota_cache = PersistentQuotaCache(
+        quota_cache = PersistentQuotaCache(
             config.quota_cache_enabled,
             cache_file=config.quota_cache_file,
             use_global_cache=config.use_global_cache,
         )
-        self._sync_limiter = RateLimiter(
+        self.sync_limiter = RateLimiter(
             quotas,
             is_registered,
-            self._quota_cache,
+            quota_cache,
             raise_on_limit=config.raise_on_rate_limit,
         )
-        self._async_limiter = AsyncRateLimiter(
+        self.async_limiter = AsyncRateLimiter(
             quotas,
             is_registered,
-            self._quota_cache,
+            quota_cache,
             raise_on_limit=config.raise_on_rate_limit,
         )
-        self._proxy_url = self._build_proxy_url()
-        self._http_cache_path = resolve_http_cache_db_path(config.cache_backend, self._quota_cache.cache_file)
+        self.proxy_url = self._build_proxy_url()
+        self.http_cache_path = resolve_http_cache_db_path(config.cache_backend, quota_cache.cache_file)
         self._cache_backend = config.cache_backend
         self._default_headers = self._build_default_headers(extra_headers)
-        self._client_lock = Lock()
+        self._sync_lock = Lock()
+        self._async_lock = Lock()
+        self._async_init = asyncio.Lock()
         self._sync_session: httpx.Client | None = None
         self._async_session: httpx.AsyncClient | None = None
         self._sync_closed = False
@@ -77,35 +65,29 @@ class BaseAPIClient:
 
     @property
     def session(self) -> httpx.Client:
-        """Create the sync connection pool only when this endpoint is used."""
-        with self._client_lock:
+        """Create the sync connection pool only when first used."""
+        with self._sync_lock:
             if self._sync_session is None:
                 if self._sync_closed:
                     raise RuntimeError("The synchronous client is closed.")
                 self._sync_session = build_sync_http_client(
                     cache_backend=self._cache_backend,
-                    http_cache_db_path=self._http_cache_path,
+                    http_cache_db_path=self.http_cache_path,
                     default_headers=self._default_headers,
-                    proxy=self._proxy_url,
+                    proxy=self.proxy_url,
                 )
             return self._sync_session
 
-    @session.setter
-    def session(self, client: httpx.Client) -> None:
-        with self._client_lock:
-            self._sync_session = client
-
-    @property
-    def _async_client(self) -> httpx.AsyncClient:
-        with self._client_lock:
+    def async_client(self) -> httpx.AsyncClient:
+        with self._async_lock:
             if self._async_session is None:
                 if self._async_closed:
                     raise RuntimeError("The asynchronous client is closed.")
                 self._async_session = build_async_http_client(
                     cache_backend=self._cache_backend,
-                    http_cache_db_path=self._http_cache_path,
+                    http_cache_db_path=self.http_cache_path,
                     default_headers=self._default_headers,
-                    proxy=self._proxy_url,
+                    proxy=self.proxy_url,
                 )
             return self._async_session
 
@@ -129,31 +111,111 @@ class BaseAPIClient:
             headers.update({key: str(value) for key, value in extra_headers.items() if value is not None})
         return headers
 
+    async def get_async_client(self) -> httpx.AsyncClient:
+        if self._async_session is None:
+            # SSL context and cache initialization may read files. Coalesce concurrent
+            # first requests so only one worker is needed for the entire BDL instance.
+            async with self._async_init:
+                if self._async_session is None:
+                    return await asyncio.to_thread(self.async_client)
+        return self._async_session
+
     def close(self) -> None:
-        """Close synchronous HTTP resources."""
-        with self._client_lock:
+        with self._sync_lock:
             self._sync_closed = True
-            session = self._sync_session
+            session, self._sync_session = self._sync_session, None
         if session is not None:
             session.close()
 
-    async def aclose(self) -> None:
-        """Close synchronous and asynchronous HTTP resources."""
-        self.close()
-        with self._client_lock:
+    def _detach_async_client(self) -> httpx.AsyncClient | None:
+        # A cancelled first request may still be constructing its client in a worker.
+        with self._async_lock:
             self._async_closed = True
-            session = self._async_session
+            session, self._async_session = self._async_session, None
+            return session
+
+    async def aclose(self) -> None:
+        await asyncio.to_thread(self.close)
+        session = await asyncio.to_thread(self._detach_async_client)
         if session is not None:
             await session.aclose()
 
-    def __enter__(self) -> "BaseAPIClient":
+
+class BaseAPIClient:
+    """Base client for BDL API interactions with both sync and async support.
+
+    This class provides:
+    - Authentication and request caching
+    - Proxy configuration
+    - Response handling
+    - Paginated fetching with optional progress bars (sync & async)
+    """
+
+    def __init__(
+        self,
+        config: BDLConfig,
+        extra_headers: dict[str, str] | None = None,
+        *,
+        _resources: _ClientResources | None = None,
+    ) -> None:
+        if _resources is not None and (extra_headers or config is not _resources.config):
+            raise ValueError("Shared endpoints must use the same configuration and default headers")
+        self.config = config
+        self._owns_resources = _resources is None
+        self._resources = _resources or _ClientResources(config, extra_headers)
+        self._sync_limiter = self._resources.sync_limiter
+        self._async_limiter = self._resources.async_limiter
+        self._proxy_url = self._resources.proxy_url
+        self._http_cache_path = self._resources.http_cache_path
+        self._session_override: httpx.Client | None = None
+        self._sync_closed = False
+        self._async_closed = False
+
+    @property
+    def session(self) -> httpx.Client:
+        """Return the shared sync client or an explicitly supplied endpoint client."""
+        if self._sync_closed:
+            raise RuntimeError("The synchronous client is closed.")
+        return self._session_override or self._resources.session
+
+    @session.setter
+    def session(self, client: httpx.Client) -> None:
+        if self._sync_closed:
+            raise RuntimeError("The synchronous client is closed.")
+        self._session_override = client
+
+    @property
+    def _async_client(self) -> httpx.AsyncClient:
+        if self._async_closed:
+            raise RuntimeError("The asynchronous client is closed.")
+        return self._resources.async_client()
+
+    def close(self) -> None:
+        """Close this endpoint without shutting down pools borrowed from BDL."""
+        self._sync_closed = True
+        if self._session_override is not None:
+            self._session_override.close()
+            self._session_override = None
+        if self._owns_resources:
+            self._resources.close()
+
+    async def aclose(self) -> None:
+        """Close both modes, leaving borrowed pools to their owner."""
+        self._async_closed = self._sync_closed = True
+        if self._session_override is not None:
+            await asyncio.to_thread(self._session_override.close)
+            self._session_override = None
+        if self._owns_resources:
+            await self._resources.aclose()
+
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Literal[False]:
         self.close()
         return False
 
-    async def __aenter__(self) -> "BaseAPIClient":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> Literal[False]:
@@ -402,6 +464,48 @@ class BaseAPIClient:
             headers=headers,
         )
 
+    def _pagination_query(self, params: dict[str, Any] | None, page_size: int, max_pages: int | None) -> dict[str, Any]:
+        if page_size <= 0:
+            raise ValueError("page_size must be positive")
+        if max_pages is not None and max_pages < 0:
+            raise ValueError("max_pages must be non-negative")
+        query = dict(params or {})
+        query.setdefault("lang", getattr(self.config.language, "value", self.config.language))
+        query["page-size"] = page_size
+        return query
+
+    def iter_pages(
+        self,
+        endpoint: str,
+        *,
+        method: str = "GET",
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+        results_key: str = "results",
+        page_size: int | None = None,
+        max_pages: int | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """Iterate over nonempty JSON pages on demand, including their metadata.
+
+        The first request uses the configured page size unless overridden. Each
+        subsequent request follows links.next only when the caller advances.
+        """
+        return self._paginated_request_sync(
+            endpoint,
+            method=method,
+            params=params,
+            headers=headers,
+            results_key=results_key,
+            page_size=self.config.page_size if page_size is None else page_size,
+            max_pages=max_pages,
+        )
+
+    def iter_results(self, endpoint: str, *, results_key: str = "results", **kwargs: Any) -> Iterator[dict[str, Any]]:
+        """Yield individual records in response order with the options of iter_pages."""
+        for page in self.iter_pages(endpoint, results_key=results_key, **kwargs):
+            yield from page[results_key]
+            del page
+
     def _paginated_request_sync(
         self,
         endpoint: str,
@@ -414,54 +518,24 @@ class BaseAPIClient:
         max_pages: int | None = None,
         return_all: bool = True,
     ) -> Iterator[dict[str, Any]]:
-        """
-        Fetch all paginated results synchronously.
+        query = self._pagination_query(params, page_size, max_pages)
+        if max_pages == 0:
+            return
 
-        Args:
-            endpoint: API endpoint.
-            method: HTTP method.
-            params: Optional query parameters.
-            headers: Optional request headers.
-            results_key: Key in JSON response where data resides.
-            page_size: Items per page.
-            max_pages: Maximum pages to yield.
-            return_all: If False, only returns first page.
-
-        Yields:
-            Response for each page as a dictionary.
-        """
-        query = params.copy() if params else {}
-        lang = self.config.language.value if hasattr(self.config.language, "value") else self.config.language
-        query.setdefault("lang", lang)
-        query["page-size"] = page_size
-
+        resp = self._request_sync(endpoint, method=method, params=query, headers=headers)
         fetched_pages = 0
-        next_url = None
-        first_page = True
-
         while True:
-            if first_page:
-                resp = self._request_sync(endpoint, method=method, params=query, headers=headers)
-                first_page = False
-            else:
-                if not next_url:
-                    break
-                resp = self._request_sync_url(next_url, method=method, headers=headers)
-
             if results_key not in resp:
                 raise BDLResponseError(f"Response does not contain key '{results_key}'", payload=resp)
-            if not resp.get(results_key):
-                break
+            if not resp[results_key]:
+                return
+            next_url = (resp.get("links") or {}).get("next")
             yield resp
-
             fetched_pages += 1
-            if not return_all or (max_pages and fetched_pages >= max_pages):
-                break
-
-            links = resp.get("links", {})
-            next_url = links.get("next")
-            if not next_url:
-                break
+            if not next_url or not return_all or fetched_pages == max_pages:
+                return
+            del resp
+            resp = self._request_sync_url(next_url, method=method, headers=headers)
 
     @overload
     def fetch_all_results(
@@ -531,7 +605,7 @@ class BaseAPIClient:
 
         first_page = True
         try:
-            for page in self._paginated_request_sync(
+            for page in self.iter_pages(
                 endpoint,
                 method=method,
                 params=params,
@@ -770,7 +844,9 @@ class BaseAPIClient:
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         query = self._request_query(url, params)
-        session = self._async_client
+        if self._async_closed:
+            raise RuntimeError("The asynchronous client is closed.")
+        session = await self._resources.get_async_client()
 
         last_error: Exception | None = None
         retries_other = 0
@@ -834,6 +910,41 @@ class BaseAPIClient:
             headers=headers,
         )
 
+    def aiter_pages(
+        self,
+        endpoint: str,
+        *,
+        method: str = "GET",
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+        results_key: str = "results",
+        page_size: int | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Iterate over nonempty JSON pages on demand, including their metadata.
+
+        The first request uses the configured page size unless overridden. Each
+        subsequent request follows links.next only when the caller advances.
+        """
+        return self._paginated_request_async(
+            endpoint,
+            method=method,
+            params=params,
+            headers=headers,
+            results_key=results_key,
+            page_size=self.config.page_size if page_size is None else page_size,
+            max_pages=max_pages,
+        )
+
+    async def aiter_results(
+        self, endpoint: str, *, results_key: str = "results", **kwargs: Any
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Yield individual records in response order with the options of aiter_pages."""
+        async for page in self.aiter_pages(endpoint, results_key=results_key, **kwargs):
+            for row in page[results_key]:
+                yield row
+            del page
+
     async def _paginated_request_async(
         self,
         endpoint: str,
@@ -846,41 +957,24 @@ class BaseAPIClient:
         max_pages: int | None = None,
         return_all: bool = True,
     ) -> AsyncIterator[dict[str, Any]]:
-        """
-        Fetch all paginated results asynchronously.
+        query = self._pagination_query(params, page_size, max_pages)
+        if max_pages == 0:
+            return
 
-        Yields each page's JSON as a dict.
-        """
-        query = params.copy() if params else {}
-        lang = self.config.language.value if hasattr(self.config.language, "value") else self.config.language
-        query.setdefault("lang", lang)
-        query["page-size"] = page_size
-
+        resp = await self._request_async(endpoint, method=method, params=query, headers=headers)
         fetched_pages = 0
-        next_url = None
-        first_page = True
-
         while True:
-            if first_page:
-                resp = await self._request_async(endpoint, method=method, params=query, headers=headers)
-                first_page = False
-            else:
-                if not next_url:
-                    break
-                resp = await self._request_async_url(next_url, method=method, headers=headers)
-
             if results_key not in resp:
                 raise BDLResponseError(f"Response does not contain key '{results_key}'", payload=resp)
-            if not resp.get(results_key):
-                break
-
+            if not resp[results_key]:
+                return
+            next_url = (resp.get("links") or {}).get("next")
             yield resp
             fetched_pages += 1
-            if not return_all or (max_pages and fetched_pages >= max_pages):
-                break
-            next_url = resp.get("links", {}).get("next")
-            if not next_url:
-                break
+            if not next_url or not return_all or fetched_pages == max_pages:
+                return
+            del resp
+            resp = await self._request_async_url(next_url, method=method, headers=headers)
 
     @overload
     async def afetch_all_results(
@@ -952,7 +1046,7 @@ class BaseAPIClient:
         )
 
         try:
-            async for page in self._paginated_request_async(
+            async for page in self.aiter_pages(
                 endpoint,
                 method=method,
                 params=params,

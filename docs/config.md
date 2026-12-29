@@ -181,9 +181,13 @@ pyBDL supports two cache backends plus a disabled mode:
 
 - `cache_backend="file"`: Stores cache data on disk and is the
   recommended default for most users.
-- `cache_backend="memory"`: Uses an in-memory SQLite database that
-  exists only for the lifetime of the current process.
-- `cache_backend=None`: Disables caching completely.
+- `cache_backend="memory"` uses one in-memory SQLite database per HTTP
+  pool. The database is discarded when that pool closes.
+- `cache_backend=None` disables the HTTP cache.
+
+Quota persistence is independent. To avoid both HTTP and quota files, set
+`quota_cache_enabled=False` together with `cache_backend="memory"` or
+`cache_backend=None`.
 
 ``` python
 from pybdl import BDL, BDLConfig
@@ -223,7 +227,7 @@ no_cache_config = BDLConfig(
 - Repeated requests for the same URL are usually faster because the
   cached response can be reused.
 - File-backed cache persists across process restarts.
-- Memory-backed cache is cleared when the Python process exits.
+- Closing the HTTP pool discards its in-memory cache.
 - With `cache_backend="file"`, sync and async clients use the same cache
   file and can reuse each other's cached responses.
 - With `cache_backend="memory"`, sync and async clients each keep their

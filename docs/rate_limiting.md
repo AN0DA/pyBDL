@@ -253,7 +253,7 @@ from pybdl import BDL, BDLConfig
 bdl = BDL(BDLConfig(api_key="your-api-key"))
 
 # Get remaining quota (requires accessing the internal limiter)
-remaining = bdl._client._sync_limiter.get_remaining_quota()
+remaining = bdl.api.data._sync_limiter.get_remaining_quota()
 print(f"Remaining requests per second: {remaining.get(1, 0)}")
 print(f"Remaining requests per 15 minutes: {remaining.get(900, 0)}")
 ```
@@ -314,8 +314,18 @@ and quota is not shared across process restarts.
 
 ### Sync and Async Sharing
 
-Both synchronous and asynchronous rate limiters share the same quota
-state via the persistent cache. This means:
+All endpoints of a `BDL` instance share one sync limiter and one async
+limiter. With `quota_cache_enabled=False`, each mode has its own in-memory
+budget, shared by every endpoint in that mode.
+
+With persistent tracking enabled, both modes use the same quota file.
+The async limiter runs file locks, reads, JSON processing and writes in
+a worker thread. If cancellation happens during a reservation, the limiter
+waits for the write and refunds the unused slot before releasing its lock.
+When using `AsyncRateLimiter` directly, use `await limiter.get_remaining_quota_async()`
+and `await limiter.reset_async()` to keep file operations off the event loop.
+
+The persistent quota file also coordinates other clients using the same path.
 
 - Sync and async API calls count toward the same limits
 - Quota usage persists across different execution contexts
@@ -386,7 +396,7 @@ from pybdl import BDL, BDLConfig
 bdl = BDL(BDLConfig(api_key="your-api-key"))
 
 # Check remaining quota
-remaining = bdl._client._sync_limiter.get_remaining_quota()
+remaining = bdl.api.data._sync_limiter.get_remaining_quota()
 
 if remaining.get(1, 0) < 5:
     print("Warning: Low quota remaining for 1-second period")

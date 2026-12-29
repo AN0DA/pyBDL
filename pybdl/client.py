@@ -3,6 +3,7 @@ from typing import Any, Literal
 
 import pybdl.access as access
 import pybdl.api as api
+from pybdl.api.client import _ClientResources
 from pybdl.config import BDLConfig
 
 
@@ -60,17 +61,18 @@ class BDL:
             raise TypeError(f"config must be a dict, BDLConfig, or None, got {type(config)}")
         self.config = config_obj
 
+        self._resources = _ClientResources(self.config)
         self.api = APINamespace(
-            aggregates=api.AggregatesAPI(self.config),
-            attributes=api.AttributesAPI(self.config),
-            data=api.DataAPI(self.config),
-            levels=api.LevelsAPI(self.config),
-            measures=api.MeasuresAPI(self.config),
-            subjects=api.SubjectsAPI(self.config),
-            units=api.UnitsAPI(self.config),
-            variables=api.VariablesAPI(self.config),
-            version=api.VersionAPI(self.config),
-            years=api.YearsAPI(self.config),
+            aggregates=api.AggregatesAPI(self.config, _resources=self._resources),
+            attributes=api.AttributesAPI(self.config, _resources=self._resources),
+            data=api.DataAPI(self.config, _resources=self._resources),
+            levels=api.LevelsAPI(self.config, _resources=self._resources),
+            measures=api.MeasuresAPI(self.config, _resources=self._resources),
+            subjects=api.SubjectsAPI(self.config, _resources=self._resources),
+            units=api.UnitsAPI(self.config, _resources=self._resources),
+            variables=api.VariablesAPI(self.config, _resources=self._resources),
+            version=api.VersionAPI(self.config, _resources=self._resources),
+            years=api.YearsAPI(self.config, _resources=self._resources),
         )
 
         # Initialize access layer (default interface, returns DataFrames)
@@ -90,6 +92,7 @@ class BDL:
             close = getattr(client, "close", None)
             if callable(close):
                 close()
+        self._resources.close()
 
     async def aclose(self) -> None:
         """Close all synchronous and asynchronous HTTP resources owned by the client."""
@@ -101,6 +104,7 @@ class BDL:
                 close = getattr(client, "close", None)
                 if callable(close):
                     close()
+        await self._resources.aclose()
 
     def __enter__(self) -> "BDL":
         return self

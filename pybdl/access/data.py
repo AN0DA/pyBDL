@@ -1,12 +1,23 @@
 """Access layer for data API endpoints with nested data normalization."""
 
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import AsyncIterator, Iterator, Sequence
+from typing import Any, Unpack
 
 import pandas as pd
 
 from pybdl.access.base import UNIT_CODE_COLUMNS, BaseAccess
-from pybdl.access.enrichment import AGGREGATES_SPEC, ATTRIBUTES_SPEC, UNITS_SPEC, with_enrichment
+from pybdl.access.enrichment import (
+    AGGREGATES_SPEC,
+    ATTRIBUTES_SPEC,
+    UNITS_SPEC,
+    aenrich_frame,
+    enrich_frame,
+    select_enrichments,
+    with_enrichment,
+)
+from pybdl.api.data import VariableFilters
+
+_DATA_ENRICHMENTS = (UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
 
 
 class DataAccess(BaseAccess):
@@ -48,7 +59,53 @@ class DataAccess(BaseAccess):
             df = self._to_dataframe(data, string_columns=string_columns)
         return (df, metadata) if return_metadata else df
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    def iter_data_by_variable(
+        self,
+        variable_id: str,
+        *,
+        page_size: int | None = None,
+        max_pages: int | None = None,
+        return_metadata: bool = False,
+        enrich: list[str] | str | None = None,
+        **filters: Unpack[VariableFilters],
+    ) -> Iterator[pd.DataFrame | tuple[pd.DataFrame, dict[str, Any]]]:
+        """Yield one normalized DataFrame per nonempty page, optionally with its metadata.
+
+        Filters match get_data_by_variable. Dtypes are inferred per page and
+        requested enrichment tables are cached across pages.
+        """
+        specs = select_enrichments(_DATA_ENRICHMENTS, enrich)
+        pages = self.api_client.iter_data_by_variable(variable_id, page_size=page_size, max_pages=max_pages, **filters)
+        for page in pages:
+            df = self._normalize_variable_dataframe(page["results"])
+            df = enrich_frame(self, df, specs)
+            yield (df, self.api_client._metadata_from_response(page, "results")) if return_metadata else df
+            del df, page
+
+    async def aiter_data_by_variable(
+        self,
+        variable_id: str,
+        *,
+        page_size: int | None = None,
+        max_pages: int | None = None,
+        return_metadata: bool = False,
+        enrich: list[str] | str | None = None,
+        **filters: Unpack[VariableFilters],
+    ) -> AsyncIterator[pd.DataFrame | tuple[pd.DataFrame, dict[str, Any]]]:
+        """Yield one normalized DataFrame per nonempty page, optionally with its metadata.
+
+        Filters match aget_data_by_variable. Dtypes are inferred per page and
+        requested enrichment tables are cached across pages.
+        """
+        specs = select_enrichments(_DATA_ENRICHMENTS, enrich)
+        pages = self.api_client.aiter_data_by_variable(variable_id, page_size=page_size, max_pages=max_pages, **filters)
+        async for page in pages:
+            df = self._normalize_variable_dataframe(page["results"])
+            df = await aenrich_frame(self, df, specs)
+            yield (df, self.api_client._metadata_from_response(page, "results")) if return_metadata else df
+            del df, page
+
+    @with_enrichment(*_DATA_ENRICHMENTS)
     def get_data_by_variable(
         self,
         variable_id: str,
@@ -102,7 +159,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return self.get_data_by_variable(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     def get_data_by_unit(
         self,
         unit_id: str,
@@ -143,7 +200,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return self.get_data_by_unit(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     def get_data_by_variable_locality(
         self,
         variable_id: str,
@@ -190,7 +247,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return self.get_data_by_variable_locality(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     def get_data_by_unit_locality(
         self,
         unit_id: str,
@@ -240,7 +297,7 @@ class DataAccess(BaseAccess):
         return self.get_data_by_unit_locality(*args, **kwargs)
 
     # Async versions
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     async def aget_data_by_variable(
         self,
         variable_id: str,
@@ -293,7 +350,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return await self.aget_data_by_variable(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     async def aget_data_by_unit(
         self,
         unit_id: str,
@@ -334,7 +391,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return await self.aget_data_by_unit(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     async def aget_data_by_variable_locality(
         self,
         variable_id: str,
@@ -381,7 +438,7 @@ class DataAccess(BaseAccess):
         kwargs["return_metadata"] = True
         return await self.aget_data_by_variable_locality(*args, **kwargs)
 
-    @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
+    @with_enrichment(*_DATA_ENRICHMENTS)
     async def aget_data_by_unit_locality(
         self,
         unit_id: str,

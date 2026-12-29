@@ -9,7 +9,7 @@ from pybdl.config import BDLConfig, Language
 def test_bdl_initializes_all_apis(monkeypatch: MonkeyPatch) -> None:
     # Use a dummy config and patch API classes to record instantiations
     class DummyAPI:
-        def __init__(self, config: BDLConfig) -> None:
+        def __init__(self, config: BDLConfig, **kwargs: object) -> None:
             self.config = config
 
     monkeypatch.setattr("pybdl.api.AggregatesAPI", DummyAPI)
@@ -47,7 +47,7 @@ def test_bdl_initializes_all_apis(monkeypatch: MonkeyPatch) -> None:
 @pytest.mark.unit
 def test_bdl_context_manager_closes_api_clients(monkeypatch: MonkeyPatch) -> None:
     class DummyAPI:
-        def __init__(self, config: BDLConfig) -> None:
+        def __init__(self, config: BDLConfig, **kwargs: object) -> None:
             self.config = config
             self.closed = False
 
@@ -140,7 +140,7 @@ async def test_bdl_async_context_manager_calls_aclose(monkeypatch: MonkeyPatch) 
     aclose_calls: list[str] = []
 
     class DummyAPI:
-        def __init__(self, config: BDLConfig) -> None:
+        def __init__(self, config: BDLConfig, **kwargs: object) -> None:
             self.config = config
 
         async def aclose(self) -> None:
@@ -170,7 +170,7 @@ async def test_bdl_aclose_falls_back_to_sync_close(monkeypatch: MonkeyPatch) -> 
     close_calls: list[str] = []
 
     class DummyAPI:
-        def __init__(self, config: BDLConfig) -> None:
+        def __init__(self, config: BDLConfig, **kwargs: object) -> None:
             self.config = config
 
         def close(self) -> None:
@@ -197,7 +197,7 @@ def test_bdl_close_skips_clients_without_close(monkeypatch: MonkeyPatch) -> None
     """close() does nothing when API objects have no close method."""
 
     class DummyAPI:
-        def __init__(self, config: BDLConfig) -> None:
+        def __init__(self, config: BDLConfig, **kwargs: object) -> None:
             self.config = config
 
     monkeypatch.setattr("pybdl.api.AggregatesAPI", DummyAPI)
