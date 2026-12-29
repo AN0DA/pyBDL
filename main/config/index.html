@@ -2877,10 +2877,13 @@ responses.</p>
 <ul>
 <li><code>cache_backend="file"</code>: Stores cache data on disk and is the
   recommended default for most users.</li>
-<li><code>cache_backend="memory"</code>: Uses an in-memory SQLite database that
-  exists only for the lifetime of the current process.</li>
-<li><code>cache_backend=None</code>: Disables caching completely.</li>
+<li><code>cache_backend="memory"</code> uses one in-memory SQLite database per HTTP
+  pool. The database is discarded when that pool closes.</li>
+<li><code>cache_backend=None</code> disables the HTTP cache.</li>
 </ul>
+<p>Quota persistence is independent. To avoid both HTTP and quota files, set
+<code>quota_cache_enabled=False</code> together with <code>cache_backend="memory"</code> or
+<code>cache_backend=None</code>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pybdl</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDL</span><span class="p">,</span> <span class="n">BDLConfig</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># File-backed cache shared across sync/async clients</span>
@@ -2917,7 +2920,7 @@ responses.</p>
 <li>Repeated requests for the same URL are usually faster because the
   cached response can be reused.</li>
 <li>File-backed cache persists across process restarts.</li>
-<li>Memory-backed cache is cleared when the Python process exits.</li>
+<li>Closing the HTTP pool discards its in-memory cache.</li>
 <li>With <code>cache_backend="file"</code>, sync and async clients use the same cache
   file and can reuse each other's cached responses.</li>
 <li>With <code>cache_backend="memory"</code>, sync and async clients each keep their

@@ -896,28 +896,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cache-file-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cache file structure
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cache-expiry" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cache expiry
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#internal-cache-helpers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1382,28 +1360,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#cache-file-structure" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cache file structure
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cache-expiry" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cache expiry
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#internal-cache-helpers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1747,7 +1703,7 @@ persistent cache is enabled, parallel processes (for example
 <li>Acquire the interprocess file lock (<code>quota_cache.lock</code>)</li>
 <li>Reload the cache from disk when the file already exists</li>
 <li>Apply changes in memory</li>
-<li>Write quota data to a temporary file (<code>quota_cache.json.tmp</code>)</li>
+<li>Write quota data to a temporary file (<code>quota_cache.tmp</code>)</li>
 <li>Atomically rename the temp file to <code>quota_cache.json</code></li>
 <li>Release the file lock</li>
 </ol>
@@ -1789,7 +1745,8 @@ same cache path—to share quota state.</p>
 </ul>
 <h2 id="configuration-implementation-details">Configuration Implementation Details<a class="headerlink" href="#configuration-implementation-details" title="Permanent link">&para;</a></h2>
 <h3 id="cache-file-management">Cache File Management<a class="headerlink" href="#cache-file-management" title="Permanent link">&para;</a></h3>
-<p>The request cache system stores responses in JSON files:</p>
+<p>The persistent quota cache stores timestamps in JSON. The HTTP cache
+uses SQLite. Directories are created on first use.</p>
 <h4 id="cache-location">Cache location<a class="headerlink" href="#cache-location" title="Permanent link">&para;</a></h4>
 <ul>
 <li><strong>Project-local</strong> (default): <code>.cache/pybdl/</code> directory in the project
@@ -1798,16 +1755,6 @@ same cache path—to share quota state.</p>
 <li>Linux: <code>~/.cache/pybdl/</code></li>
 <li>macOS: <code>~/Library/Caches/pybdl/</code></li>
 <li>Windows: <code>%LOCALAPPDATA%\\pybdl\\cache\\</code></li>
-</ul>
-<h4 id="cache-file-structure">Cache file structure<a class="headerlink" href="#cache-file-structure" title="Permanent link">&para;</a></h4>
-<p>Cache files are named based on request parameters: - Format:
-<code>{method}_{endpoint_hash}.json</code> - Hash includes: URL, query parameters,
-headers (API key excluded)</p>
-<h4 id="cache-expiry">Cache expiry<a class="headerlink" href="#cache-expiry" title="Permanent link">&para;</a></h4>
-<ul>
-<li>Responses are cached with timestamps</li>
-<li>Expired entries are automatically ignored</li>
-<li>Cache files are not automatically cleaned (can be manually deleted)</li>
 </ul>
 <h4 id="internal-cache-helpers">Internal cache helpers<a class="headerlink" href="#internal-cache-helpers" title="Permanent link">&para;</a></h4>
 <ul>
