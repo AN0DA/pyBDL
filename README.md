@@ -120,7 +120,11 @@ how to compare two revisions on the same machine.
 
 Documentation uses [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) with
 [mkdocstrings](https://mkdocstrings.github.io/) and [mike](https://github.com/jimporter/mike) for versioned
-[GitHub Pages](https://pages.github.com/) (`gh-pages` branch). To build locally:
+[GitHub Pages](https://pages.github.com/) (`gh-pages` branch).
+
+Use Python 3.11.5 or later to build the docs or run Jupyter Notebook.
+On Python 3.11.0–3.11.4, the dev group skips Notebook. The library and
+its tests still support Python 3.11.
 
 ```bash
 uv sync --group docs

@@ -22,7 +22,7 @@ dependencies = [
 dev = [
     "bandit>=1.8.3",
     "mypy>=1.15.0",
-    "notebook>=7.4.3",
+    "notebook>=7.4.3; python_full_version >= '3.11.5'",
     "prek>=0.3.8",
     "pytest-asyncio>=1.0.0",
     "pytest-cov>=6.0.0",
@@ -38,6 +38,14 @@ docs = [
     "mkdocs-material>=9.6.0",
     "mkdocstrings[python]>=0.30.0",
 ]
+
+[tool.uv]
+# Beautiful Soup is pulled in by Jupyter and the documentation build.
+constraint-dependencies = ["soupsieve>=4.0.0"]
+
+[tool.uv.dependency-groups]
+# Patched Soup Sieve releases require Python 3.11.5 or later.
+docs = {requires-python = ">=3.11.5"}
 
 [tool.ruff]
 line-length = 120
