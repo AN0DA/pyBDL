@@ -28,9 +28,8 @@ class TestUnitsAccessIntegration:
         assert len(result) == len(samples["list_units"])
         assert "id" in result.columns
         assert "name" in result.columns
-        # ID may be converted to numeric, check string representation or actual value
-        first_id = result["id"].iloc[0]
-        assert str(first_id) == "000000000000" or first_id == 0
+        assert result["id"].tolist() == [row["id"] for row in samples["list_units"]]
+        assert result["parent_id"].iloc[1] == "000000000000"
         assert result["name"].iloc[0] == "POLSKA"
 
     def test_list_units_with_enrichment(

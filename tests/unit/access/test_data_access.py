@@ -1,5 +1,6 @@
 """Unit tests for DataAccess class."""
 
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pandas as pd
@@ -179,3 +180,38 @@ class TestDataAccess:
         mock_api_client.aget_data_by_unit_locality = AsyncMock(return_value=([{"id": "1"}], {"m": 4}))
         await data_access.aget_data_by_unit_locality_with_metadata("44", variable_ids=[3643])
         assert mock_api_client.aget_data_by_unit_locality.await_args.kwargs.get("return_metadata") is True
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_variable_rows_keep_codes_extra_fields_and_empty_parents() -> None:
+    rows: list[dict[str, Any]] = [
+        {"id": "00001", "name": "First", "extraKey": 1, "values": [{"year": "2023", "attrId": 2, "val": 0}]},
+        {"id": "001", "name": "Second", "extraKey": 2, "values": []},
+        {"id": "00000", "name": "Third", "values": [{"year": "unknown", "val": 10}]},
+    ]
+    api = MagicMock()
+    api.get_data_by_variable.return_value = rows
+    api.aget_data_by_variable = AsyncMock(return_value=rows)
+    access = DataAccess(api)
+    result = access.get_data_by_variable("3643")
+    pd.testing.assert_frame_equal(result, await access.aget_data_by_variable("3643"))
+    assert list(result) == ["extra_key", "year", "val", "unit_id", "unit_name", "attr_id"]
+    assert result["unit_id"].tolist() == ["00001", "001", "00000"]
+    assert result["year"].dtype == "Int64"
+    assert result["year"].isna().tolist() == [False, True, True]
+    assert result["extra_key"].iloc[1] == 2
+    assert rows[0]["id"] == "00001" and "unit_id" not in rows[0]
+
+
+@pytest.mark.unit
+def test_locality_codes_and_variable_identifiers_use_different_types() -> None:
+    api = MagicMock()
+    api.get_data_by_variable_locality.return_value = [{"id": "001", "parentId": "000"}]
+    api.get_data_by_unit_locality.return_value = [{"id": "3643"}]
+    access = DataAccess(api)
+    locality = access.get_data_by_variable_locality("3643", "000")
+    assert locality["id"][0] == "001"
+    assert locality["parent_id"][0] == "000"
+    variable = access.get_data_by_unit_locality("001", variable_ids=3643)
+    assert variable["id"][0] == 3643

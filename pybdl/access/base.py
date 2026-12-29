@@ -1,10 +1,17 @@
 """Base access class for converting API responses to DataFrames."""
 
+import asyncio
 import re
 import sys
+from collections import defaultdict
+from threading import Lock
 from typing import Any
 
 import pandas as pd
+
+# Unit and locality identifiers are codes, including significant leading zeros.
+UNIT_CODE_COLUMNS = frozenset({"id", "parent_id"})
+_BOOLEAN_VALUES = {"true": True, "false": False, "True": True, "False": False}
 
 
 class BaseAccess:
@@ -31,6 +38,7 @@ class BaseAccess:
     # Column rename configuration: maps function_name -> {old_column: new_column}
     # Both sync and async methods use the same mapping (async methods are normalized by removing 'a' prefix)
     _column_renames: dict[str, dict[str, str]] = {}
+    _string_columns: frozenset[str] = frozenset()
 
     def __init__(self, api_client: Any):
         """
@@ -41,7 +49,9 @@ class BaseAccess:
         """
         self.api_client = api_client
         # Cache for enrichment lookups (e.g., levels, measures) to avoid refetching
-        self._enrichment_cache: dict[str, Any] = {}
+        self._enrichment_cache: dict[str, pd.DataFrame] = {}
+        self._lookup_locks: defaultdict[str, Lock] = defaultdict(Lock)
+        self._async_lookup_locks: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     def _get_default_page_size(self) -> int:
         """
@@ -91,9 +101,10 @@ class BaseAccess:
 
     def _to_dataframe(
         self,
-        data: list[dict[str, Any]] | dict[str, Any],
+        data: list[dict[str, Any]] | dict[str, Any] | pd.DataFrame,
         *,
         function_name: str | None = None,
+        string_columns: frozenset[str] | None = None,
     ) -> pd.DataFrame:
         """
         Convert API response to DataFrame with proper column names and data types.
@@ -102,8 +113,9 @@ class BaseAccess:
         async methods are supported (async names are normalized by removing 'a' prefix).
 
         Args:
-            data: List of dictionaries or single dictionary from API response.
+            data: Records, a single dictionary, or an existing DataFrame.
             function_name: Optional explicit function name for column rename lookup.
+            string_columns: Override the columns that must retain their text representation.
 
         Returns:
             DataFrame with normalized column names and proper data types.
@@ -112,19 +124,16 @@ class BaseAccess:
         if isinstance(data, dict):
             data = [data]
 
-        if not data:
-            return pd.DataFrame()
-
-        # Convert to DataFrame
         df = pd.DataFrame(data)
+        if df.empty:
+            return df
 
         # Normalize column names (camelCase to snake_case)
         df.columns = [self._camel_to_snake(col) for col in df.columns]
 
-        # Infer and convert data types
-        df = self._infer_dtypes(df)
+        df = self._infer_dtypes(df, string_columns=self._string_columns if string_columns is None else string_columns)
 
-        if function_name is None:
+        if self._column_renames and function_name is None:
             function_name = self._get_calling_function_name()
         if function_name:
             df = self._apply_column_renames(df, function_name)
@@ -203,11 +212,7 @@ class BaseAccess:
         if not rename_map:
             return df
 
-        # Apply renames
-        df = df.copy()
-        df = df.rename(columns=rename_map)
-
-        return df
+        return df.rename(columns=rename_map)
 
     @staticmethod
     def _camel_to_snake(name: str) -> str:
@@ -227,40 +232,34 @@ class BaseAccess:
         return s2.lower()
 
     @staticmethod
-    def _infer_dtypes(df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Infer and convert data types for DataFrame columns.
-
-        Args:
-            df: DataFrame with potentially incorrect types.
-
-        Returns:
-            DataFrame with proper data types.
-        """
-        df = df.copy()
-
+    def _infer_dtypes(df: pd.DataFrame, *, string_columns: frozenset[str] = frozenset()) -> pd.DataFrame:
+        """Infer scalar types once per column, leaving identifiers and nested values intact."""
+        # Assign whole columns so the input remains untouched even without pandas Copy-on-Write.
+        df = df.copy(deep=False)
         for col in df.columns:
             series = df[col]
+            if col in string_columns:
+                df[col] = series.astype("string")
+                continue
             if not (pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)):
                 continue
 
             try:
-                pd.to_numeric(series, errors="raise")
-                non_na = series.dropna()
-                if (
-                    len(non_na) > 0
-                    and non_na.apply(lambda x: isinstance(x, (int, float)) and float(x).is_integer()).all()
-                ):
-                    df[col] = pd.to_numeric(df[col], errors="coerce").astype("Int64")
-                else:
-                    df[col] = pd.to_numeric(df[col], errors="coerce")
+                numeric = pd.to_numeric(series, errors="raise")
+                # Only integral Python numbers in object columns use nullable Int64.
+                # Numeric strings keep pandas' inferred dtype, including floats with missing values.
+                if pd.api.types.is_object_dtype(series.dtype):
+                    non_na = series.dropna()
+                    if not non_na.empty and all(isinstance(x, int | float) and float(x).is_integer() for x in non_na):
+                        numeric = numeric.astype("Int64")
             except (ValueError, TypeError):
-                bool_values = {"true": True, "false": False, "True": True, "False": False}
-                non_na = df[col].dropna()
-                if len(non_na) > 0 and non_na.isin(bool_values.keys()).all():
-                    df[col] = df[col].map(bool_values)
-                elif pd.api.types.is_string_dtype(df[col].dtype):
-                    df[col] = df[col].astype(object)
+                non_na = series.dropna()
+                if not non_na.empty and non_na.isin(_BOOLEAN_VALUES).all():
+                    df[col] = series.map(_BOOLEAN_VALUES)
+                elif pd.api.types.is_string_dtype(series.dtype):
+                    df[col] = series.astype(object)
+            else:
+                df[col] = numeric
 
         return df
 
@@ -276,13 +275,12 @@ class BaseAccess:
         Args:
             data: List of dictionaries, each potentially containing nested arrays.
             nested_key: Key name for the nested array (e.g., 'values').
-            parent_keys: List of keys from parent to include in each flattened row.
+            parent_keys: Retained for compatibility. All parent fields are included.
 
         Returns:
             List of flattened dictionaries.
         """
         normalized = []
-        parent_keys = parent_keys or []
 
         for item in data:
             # Extract parent fields
@@ -296,9 +294,6 @@ class BaseAccess:
                 normalized.append(parent_data)
             else:
                 # Flatten: create one row per nested item
-                for nested_item in nested_array:
-                    row = parent_data.copy()
-                    row.update(nested_item)
-                    normalized.append(row)
+                normalized.extend(parent_data | nested_item for nested_item in nested_array)
 
         return normalized

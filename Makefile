@@ -1,4 +1,4 @@
-.PHONY: lint mypy test docs
+.PHONY: lint mypy test benchmark docs
 
 all: lint mypy test
 
@@ -12,6 +12,9 @@ mypy:
 
 test:
 	uv run pytest --cov --cov-report term-missing:skip-covered
+
+benchmark:
+	uv run --no-sync python benchmarks/run.py --memory $(BENCHMARK_ARGS)
 
 docs:
 	uv run --group docs mkdocs build --strict

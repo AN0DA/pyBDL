@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -261,3 +262,80 @@ async def test_async_lookup_cache_hit_second_call() -> None:
     await afetch(access, enrich="dummy")
     await afetch(access, enrich="dummy")
     assert async_loader.await_count == 1
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rows", [[], [{"value": 1}], [{"id": 1, "label": "existing"}]])
+async def test_skip_lookup_when_join_cannot_add_columns(rows: list[dict[str, Any]]) -> None:
+    sync_loader, async_loader = MagicMock(), AsyncMock()
+    spec = EnrichmentSpec("enrich_test", "id", "test", sync_loader, async_loader, {"name": "label"})
+    original = pd.DataFrame(rows)
+
+    @with_enrichment(spec)
+    def fetch(self: BaseAccess) -> pd.DataFrame:
+        return original
+
+    @with_enrichment(spec)
+    async def afetch(self: BaseAccess) -> pd.DataFrame:
+        return original
+
+    access = DummyAccess(MagicMock())
+    assert fetch(access, enrich="test") is original
+    assert await afetch(access, enrich="test") is original
+    sync_loader.assert_not_called()
+    async_loader.assert_not_awaited()
+
+
+@pytest.mark.unit
+def test_merge_keeps_original_id_and_only_adds_missing_columns() -> None:
+    spec = EnrichmentSpec(
+        "enrich_test", "level", "test", MagicMock(), AsyncMock(), {"name": "label", "description": "detail"}
+    )
+    source = pd.DataFrame({"id": [99, 100], "level": [2, 3], "label": ["existing", "other"]})
+    lookup = pd.DataFrame({"id": [2], "name": ["replacement"], "description": ["region"], "unused": [1]})
+    before = lookup.copy()
+    result = _merge_enrichment(source, lookup, spec)
+    assert list(result) == ["id", "level", "label", "detail"]
+    pd.testing.assert_frame_equal(result[source.columns], source)
+    assert result["detail"][0] == "region"
+    assert pd.isna(result["detail"][1])
+    pd.testing.assert_frame_equal(lookup, before)
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_concurrent_async_lookups_share_a_single_load_and_retry_after_error() -> None:
+    attempts = 0
+
+    async def load(access: BaseAccess) -> pd.DataFrame:
+        nonlocal attempts
+        attempts += 1
+        await asyncio.sleep(0)
+        if attempts == 1:
+            raise ValueError("lookup failed")
+        return pd.DataFrame([{"id": 1, "name": "one"}])
+
+    spec = EnrichmentSpec("enrich_test", "id", "test", MagicMock(), load, {"name": "label"})
+
+    @with_enrichment(spec)
+    async def fetch(self: BaseAccess) -> pd.DataFrame:
+        return _base_df()
+
+    access = DummyAccess(MagicMock())
+    with pytest.raises(ValueError, match="lookup failed"):
+        await fetch(access, enrich="test")
+    frames = await asyncio.gather(*(fetch(access, enrich="test") for _ in range(5)))
+    assert attempts == 2
+    assert all(frame["label"].tolist() == ["one"] for frame in frames)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("lookup_ids", [[2, 1], [1, 1], [1.0, 2.0]])
+def test_lookup_matches_left_join_for_repeated_and_unknown_keys(lookup_ids: list[float]) -> None:
+    spec = EnrichmentSpec("enrich_test", "level", "test", MagicMock(), AsyncMock(), {"name": "label"})
+    source = pd.DataFrame({"id": [99, 100, 101, 102], "level": [1, 2, 1, 3]})
+    lookup = pd.DataFrame({"id": lookup_ids, "name": ["a", "b"]})
+    expected = source.merge(lookup.rename(columns={"id": "level", "name": "label"}), on="level", how="left")
+    result = _merge_enrichment(source, lookup, spec)
+    pd.testing.assert_frame_equal(result, expected)

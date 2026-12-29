@@ -5,35 +5,14 @@ from typing import Any
 
 import pandas as pd
 
-from pybdl.access.base import BaseAccess
+from pybdl.access.base import UNIT_CODE_COLUMNS, BaseAccess
 from pybdl.access.enrichment import AGGREGATES_SPEC, ATTRIBUTES_SPEC, UNITS_SPEC, with_enrichment
 
 
 class DataAccess(BaseAccess):
     """Access layer for data API, converting responses to DataFrames with nested data normalization."""
 
-    @staticmethod
-    def _split_dataframe_result(
-        result: pd.DataFrame | tuple[pd.DataFrame, dict[str, Any]],
-        *,
-        return_metadata: bool,
-    ) -> tuple[pd.DataFrame, dict[str, Any]] | pd.DataFrame:
-        if return_metadata:
-            return result
-        if isinstance(result, tuple):
-            return result[0]
-        return result
-
-    @staticmethod
-    def _extract_metadata(
-        result: Any,
-        *,
-        return_metadata: bool,
-    ) -> tuple[Any, dict[str, Any]]:
-        if return_metadata:
-            data, metadata = result
-            return data, metadata
-        return result, {}
+    _string_columns = frozenset({"unit_id", "unit_parent_id"})
 
     @staticmethod
     def _normalize_variable_ids(
@@ -45,22 +24,12 @@ class DataAccess(BaseAccess):
         return [int(item) for item in items]
 
     def _normalize_variable_dataframe(self, data: list[dict[str, Any]]) -> pd.DataFrame:
-        normalized_data = self._normalize_nested_data(
-            data,
-            nested_key="values",
-            parent_keys=["id", "name"],
-        )
-
-        for item in normalized_data:
-            if "id" in item:
-                item["unit_id"] = item.pop("id")
-            if "name" in item:
-                item["unit_name"] = item.pop("name")
-            if "attrId" in item:
-                item["attr_id"] = item.pop("attrId")
-
-        df = self._to_dataframe(normalized_data)
-        if "year" in df.columns:
+        df = self._to_dataframe(self._normalize_nested_data(data), string_columns=UNIT_CODE_COLUMNS)
+        # Move the renamed columns once, preserving the original order of observation fields.
+        for source, target in (("id", "unit_id"), ("name", "unit_name"), ("attr_id", "attr_id")):
+            if source in df:
+                df[target] = df.pop(source)
+        if "year" in df:
             df["year"] = pd.to_numeric(df["year"], errors="coerce").astype("Int64")
         return df
 
@@ -70,9 +39,13 @@ class DataAccess(BaseAccess):
         *,
         return_metadata: bool,
         normalize_variable_values: bool = False,
+        string_columns: frozenset[str] | None = None,
     ) -> pd.DataFrame | tuple[pd.DataFrame, dict[str, Any]]:
-        data, metadata = self._extract_metadata(result, return_metadata=return_metadata)
-        df = self._normalize_variable_dataframe(data) if normalize_variable_values else self._to_dataframe(data)
+        data, metadata = result if return_metadata else (result, {})
+        if normalize_variable_values:
+            df = self._normalize_variable_dataframe(data)
+        else:
+            df = self._to_dataframe(data, string_columns=string_columns)
         return (df, metadata) if return_metadata else df
 
     @with_enrichment(UNITS_SPEC, ATTRIBUTES_SPEC, AGGREGATES_SPEC)
@@ -208,7 +181,7 @@ class DataAccess(BaseAccess):
         }
         resolved_params = self._resolve_api_params(explicit_params, kwargs)
         result = self.api_client.get_data_by_variable_locality(**resolved_params, **kwargs)
-        return self._to_dataframe_result(result, return_metadata=return_metadata)
+        return self._to_dataframe_result(result, return_metadata=return_metadata, string_columns=UNIT_CODE_COLUMNS)
 
     def get_data_by_variable_locality_with_metadata(
         self, *args: Any, **kwargs: Any
@@ -399,7 +372,7 @@ class DataAccess(BaseAccess):
         }
         resolved_params = self._resolve_api_params(explicit_params, kwargs)
         result = await self.api_client.aget_data_by_variable_locality(**resolved_params, **kwargs)
-        return self._to_dataframe_result(result, return_metadata=return_metadata)
+        return self._to_dataframe_result(result, return_metadata=return_metadata, string_columns=UNIT_CODE_COLUMNS)
 
     async def aget_data_by_variable_locality_with_metadata(
         self, *args: Any, **kwargs: Any

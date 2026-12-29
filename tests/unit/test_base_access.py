@@ -243,3 +243,26 @@ class TestToDataframe:
         assert result["id"].dtype in ("Int64", "int64")
         assert pd.api.types.is_numeric_dtype(result["value"])
         assert result["flag"].dtype == bool
+
+
+@pytest.mark.unit
+def test_infer_dtypes_keeps_numeric_strings_distinct_from_nullable_numbers() -> None:
+    source = pd.DataFrame(
+        {
+            "whole": pd.Series([2, None, 3.0], dtype=object),
+            "fraction": pd.Series([2, None, 3.5], dtype=object),
+            "text": ["1.0", "2.0", "3.0"],
+            "flag": ["true", None, "False"],
+            "years": [[2023, 2024], None, []],
+        }
+    )
+    before = source.copy()
+    result = BaseAccess._infer_dtypes(source)
+
+    pd.testing.assert_frame_equal(source, before)
+    assert result["whole"].dtype == "Int64"
+    assert pd.isna(result["whole"][1])
+    assert result["fraction"][2] == 3.5
+    assert pd.api.types.is_float_dtype(result["text"])
+    assert result["flag"].dropna().tolist() == [True, False]
+    assert result["years"].tolist() == [[2023, 2024], None, []]

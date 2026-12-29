@@ -28,8 +28,6 @@ class RateLimiterBase:
         self.max_delay = max_delay
         self.raise_on_limit = raise_on_limit
         self.buffer_seconds = buffer_seconds
-        if self.cache and self.cache.enabled:
-            self._sync_from_cache()
 
     def _now(self) -> float:
         """Return a clock comparable across processes when using persistent cache."""
@@ -43,55 +41,33 @@ class RateLimiterBase:
             return limit_value[1] if self.is_registered else limit_value[0]
         return limit_value
 
-    def _sync_from_cache(self, merge: bool = True) -> None:
-        if self.cache is None:
-            return
-        now = self._now()
-        for period in self.quotas:
-            cached = self.cache.get_valid_timestamps(
-                f"{self.cache_key}_{period}",
-                now,
-                period,
-                buffer_seconds=self.buffer_seconds,
+    def _apply_snapshot(self, snapshot: dict[str, list[float]]) -> None:
+        # The file includes releases by other clients. A set union would restore
+        # refunded slots and collapse distinct calls made at the same timestamp.
+        self.calls = {period: deque(snapshot[f"{self.cache_key}_{period}"]) for period in self.quotas}
+
+    def _sync_from_cache(self) -> None:
+        if self.cache and self.cache.enabled:
+            self._apply_snapshot(
+                self.cache.read_periods(self._cache_period_configs(), buffer_seconds=self.buffer_seconds)
             )
-            if merge:
-                merged = sorted(set(self._valid_local_timestamps(self.calls[period], now, period)) | set(cached))
-                self.calls[period] = deque(merged)
-            else:
-                self.calls[period] = deque(cached)
 
     def _save_to_cache(self) -> None:
-        if not self.cache or not self.cache.enabled:
-            return
-        for period in self.quotas:
-            self.cache.set(f"{self.cache_key}_{period}", list(self.calls[period]))
-
-    def _valid_local_timestamps(self, timestamps: deque[float], now: float, period: int) -> list[float]:
         if self.cache and self.cache.enabled:
-            return PersistentQuotaCache.filter_valid_timestamps(
-                list(timestamps),
-                now,
-                period,
-                buffer_seconds=self.buffer_seconds,
-            )
-        return sorted(value for value in timestamps if value > now - period)
+            self.cache.set_many({f"{self.cache_key}_{period}": list(q) for period, q in self.calls.items()})
 
     def _cleanup_expired(self, now: float) -> None:
         for period, q in self.calls.items():
-            if self.cache and self.cache.enabled:
-                valid = self._valid_local_timestamps(q, now, period)
-            else:
-                while q and q[0] <= now - period:
-                    q.popleft()
-                valid = list(q)
-            self.calls[period] = deque(valid)
+            while q and q[0] <= now - period:
+                q.popleft()
 
     def _compute_wait(self, now: float) -> float:
         max_wait = 0.0
         for period, q in self.calls.items():
             limit = self._get_limit(period)
             if len(q) >= limit:
-                max_wait = max(max_wait, period - (now - q[0]))
+                # Another process may have a higher limit for the same window.
+                max_wait = max(max_wait, period - (now - q[-limit]))
         return max_wait
 
     def _seconds_until_available_at(self, now: float) -> float:
@@ -124,28 +100,30 @@ class RateLimiterBase:
     def _cache_keys(self) -> list[str]:
         return [f"{self.cache_key}_{period}" for period in self.quotas]
 
-    def _try_record(self, now: float) -> bool:
+    def _try_acquire(self) -> tuple[float | None, float]:
+        """Return a reservation or the time to wait. The caller holds its local lock."""
         if self.cache and self.cache.enabled:
-            success = self.cache.try_record_all_periods(self._cache_period_configs(), now)
-            self._sync_from_cache(merge=False)
-            self._cleanup_expired(now)
-            return success
+            recorded, snapshot = self.cache.reserve(self._cache_period_configs(), buffer_seconds=self.buffer_seconds)
+            self._apply_snapshot(snapshot)
+            if recorded is not None:
+                return recorded, 0.0
+            return None, self._check_wait_and_raise(self._compute_wait(self._now()))
 
-        for period in self.quotas:
-            self.calls[period].append(now)
-        return True
-
-    def _remove_local_timestamp(self, period: int, recorded_at: float) -> None:
-        calls = list(self.calls[period])
-        for index in range(len(calls) - 1, -1, -1):
-            if calls[index] == recorded_at:
-                del calls[index]
-                self.calls[period] = deque(calls)
-                break
+        now = self._now()
+        self._cleanup_expired(now)
+        wait = self._compute_wait(now)
+        if wait > 0:
+            return None, self._check_wait_and_raise(wait)
+        for q in self.calls.values():
+            q.append(now)
+        return now, 0.0
 
     def _remove_timestamp(self, recorded_at: float) -> None:
-        for period in self.quotas:
-            self._remove_local_timestamp(period, recorded_at)
+        for q in self.calls.values():
+            if q and q[-1] == recorded_at:
+                q.pop()
+            elif recorded_at in q:
+                q.remove(recorded_at)
         if self.cache and self.cache.enabled:
             self.cache.remove_from_all_periods(self._cache_keys(), recorded_at)
 

@@ -95,6 +95,12 @@ payload_with_meta = bdl.api.data.get_data_by_variable_with_metadata(
 - Reference-data enrichment via `enrich=[...]`
 - Context-manager support for clean session lifecycle management
 
+## Performance
+
+After `uv sync --group dev`, run `make benchmark` for six offline measurements.
+The [benchmark guide](benchmarks/README.md) covers workloads, JSON reports and
+how to compare two revisions on the same machine.
+
 ## Documentation
 
 Documentation uses [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) with

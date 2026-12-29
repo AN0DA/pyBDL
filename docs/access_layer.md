@@ -76,11 +76,14 @@ print(df.columns)
 
 ### Data Type Inference
 
-The access layer automatically infers and converts data types:
+The access layer infers numeric and boolean types. Unit and locality identifiers
+use pandas' string dtype to preserve leading zeros. For example, filter national
+observations with `df["unit_id"] == "000000000000"`. Use the same string codes
+as keys when joining external tables. Variable IDs remain numeric.
 
 ``` python
 df = bdl.data.get_data_by_variable("3643", years=[2021])
-# year column is Int64, val column is float
+# year uses nullable Int64 and unit_id retains its leading zeros
 print(df.dtypes)
 ```
 
@@ -461,11 +464,10 @@ year_df = bdl.years.get_year(2021)
 
 ## Enrichment
 
-Many access layer methods accept an `enrich` parameter (or individual
-`enrich_*` flags) to automatically join human-readable reference data
-into the returned DataFrame. Enrichment fetches the required lookup
-table once per client session, caches it in memory, and left-joins the
-resolved columns onto each result row.
+Many access layer methods accept an `enrich` parameter to join human-readable
+reference data into the returned DataFrame. Each left join preserves existing
+columns, including the original `id`. The client skips the lookup if the
+result is empty, the join key is absent or all requested columns are present.
 
 ### Usage
 

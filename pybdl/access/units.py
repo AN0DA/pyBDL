@@ -4,12 +4,14 @@ from typing import Any
 
 import pandas as pd
 
-from pybdl.access.base import BaseAccess
+from pybdl.access.base import UNIT_CODE_COLUMNS, BaseAccess
 from pybdl.access.enrichment import LEVELS_SPEC, with_enrichment
 
 
 class UnitsAccess(BaseAccess):
     """Access layer for units API, converting responses to DataFrames."""
+
+    _string_columns = UNIT_CODE_COLUMNS
 
     @with_enrichment(LEVELS_SPEC)
     def list_units(
