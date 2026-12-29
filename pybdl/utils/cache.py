@@ -7,6 +7,15 @@ from platformdirs import user_cache_dir as _user_cache_dir
 user_cache_dir: Callable[[str, str], str] | None = _user_cache_dir
 
 
+def _cache_directory(use_global_cache: bool) -> str:
+    """Resolve the location without touching the cache directory."""
+    if not use_global_cache:
+        return str(Path.cwd() / ".cache" / "pybdl")
+    if user_cache_dir is not None:
+        return user_cache_dir("pybdl", "pybdl")
+    return os.path.expanduser("~/.cache/pybdl")
+
+
 def get_default_cache_path(use_global_cache: bool = False, custom_path: str | None = None) -> str:
     """
     Get the default cache directory path for pybdl.
@@ -22,24 +31,9 @@ def get_default_cache_path(use_global_cache: bool = False, custom_path: str | No
     Returns:
         str: Path to the cache directory (not a specific file).
     """
-    if custom_path:
-        Path(custom_path).mkdir(parents=True, exist_ok=True)
-        return custom_path
-    if use_global_cache:
-        # Use platformdirs if available, else fallback
-        if user_cache_dir is not None:
-            cache_dir = user_cache_dir("pybdl", "pybdl")
-            Path(cache_dir).mkdir(parents=True, exist_ok=True)
-            return cache_dir
-        # Fallback to ~/.cache/pybdl/
-        fallback_cache_dir = os.path.expanduser("~/.cache/pybdl")
-        os.makedirs(fallback_cache_dir, exist_ok=True)
-        return fallback_cache_dir
-    # Project-scoped: ./my_project/.cache/pybdl/
-    cwd = Path.cwd()
-    project_cache_dir: Path = cwd / ".cache" / "pybdl"
-    project_cache_dir.mkdir(parents=True, exist_ok=True)
-    return str(project_cache_dir)
+    cache_dir = custom_path or _cache_directory(use_global_cache)
+    Path(cache_dir).mkdir(parents=True, exist_ok=True)
+    return cache_dir
 
 
 def get_cache_file_path(filename: str, use_global_cache: bool = False, custom_path: str | None = None) -> str:

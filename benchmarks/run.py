@@ -23,8 +23,43 @@ from pybdl import BDL, BDLConfig
 from pybdl.access.base import BaseAccess
 from pybdl.access.data import DataAccess
 from pybdl.access.enrichment import UNITS_SPEC, _merge_enrichment
-from pybdl.config import QuotaMap
+from pybdl.api.client import BaseAPIClient
+from pybdl.config import BDL_API_BASE_URL, QuotaMap
 from pybdl.utils.rate_limiter import PersistentQuotaCache, RateLimiter
+
+
+class _Pages(BaseAPIClient):
+    """Generate fresh pages on demand without retaining transport history."""
+
+    requests = 0
+
+    def _request_sync_url(self, url: str, **kwargs: Any) -> dict[str, Any]:
+        page = self.requests
+        expected = f"{BDL_API_BASE_URL}/units" + (f"?page={page}" if page else "")
+        if url != expected or page >= 100:
+            raise RuntimeError(f"Unexpected pagination URL {url}")
+        self.requests += 1
+        start = page * 100
+        return {
+            "results": [{"id": i, "name": f"Unit {i}"} for i in range(start, start + 100)],
+            "links": {"next": f"{BDL_API_BASE_URL}/units?page={page + 1}"} if page < 99 else {},
+        }
+
+
+def scan_pages(config: BDLConfig, *, first_only: bool) -> None:
+    with _Pages(config) as client:
+        # Older revisions expose only the eager public API.
+        streaming = hasattr(client, "iter_results")
+        rows = client.iter_results("units") if streaming else client.fetch_all_results("units", show_progress=False)
+        count = 0
+        for row in rows:
+            if row["id"] != count:
+                raise RuntimeError("Pages returned out of order")
+            count += 1
+            if first_only:
+                break
+        if count != (1 if first_only else 10_000) or client.requests != (1 if streaming and first_only else 100):
+            raise RuntimeError("Unexpected record or request count")
 
 
 def cases(directory: Path, router: respx.MockRouter) -> dict[str, Callable[[], object]]:
@@ -53,6 +88,24 @@ def cases(directory: Path, router: respx.MockRouter) -> dict[str, Callable[[], o
         with BDL(config) as client:
             if client.api.version.get_version() != {"version": "offline"}:
                 raise RuntimeError("Unexpected version response")
+
+    multi_config = BDLConfig(
+        api_key=None,
+        proxy_url=None,
+        cache_backend=None,
+        quota_cache_enabled=False,
+        custom_quotas={900: 100},
+        request_retries=0,
+    )
+    endpoints = ("data", "units", "variables", "subjects", "years")
+    for name in endpoints:
+        router.get(f"{BDL_API_BASE_URL}/{name}").respond(json={"endpoint": name})
+
+    def multi_endpoint() -> None:
+        with BDL(multi_config) as client:
+            for name in endpoints:
+                if getattr(client.api, name).fetch_single_result(name) != {"endpoint": name}:
+                    raise RuntimeError(f"Unexpected response for {name}")
 
     # Populate SQLite before measuring the cost of a new client reading a cached response.
     with BDL(cached_config) as client:
@@ -117,6 +170,9 @@ def cases(directory: Path, router: respx.MockRouter) -> dict[str, Callable[[], o
     return {
         "client_first_get": first_request,
         "client_file_hit": cached_request,
+        "client_five_endpoints": multi_endpoint,
+        "pagination_first_row": lambda: scan_pages(config, first_only=True),
+        "pagination_all_rows": lambda: scan_pages(config, first_only=False),
         "infer_types_40k": lambda: BaseAccess._infer_dtypes(values),
         "data_by_variable_40k": normalize,
         "join_units_40k": enrich,

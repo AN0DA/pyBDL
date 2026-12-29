@@ -1,5 +1,5 @@
-from collections.abc import Sequence
-from typing import Any, cast
+from collections.abc import AsyncIterator, Iterator, Sequence
+from typing import Any, TypedDict, Unpack, cast
 
 from pybdl.api.client import (
     BaseAPIClient,
@@ -11,6 +11,21 @@ from pybdl.api.client import (
 _DataJsonPayload = dict[str, Any] | list[dict[str, Any]]
 _DataWithMetadata = tuple[_DataJsonPayload, dict[str, Any]]
 _DataCollectionResult = list[dict[str, Any]] | _DataWithMetadata
+
+
+class VariableFilters(TypedDict, total=False):
+    """Optional filters accepted by variable page iterators."""
+
+    years: list[int] | None
+    unit_parent_id: str | None
+    unit_level: int | None
+    aggregate_id: int | None
+    page: int | None
+    format: FormatLiteral | None
+    lang: LanguageLiteral | None
+    if_none_match: str | None
+    if_modified_since: str | None
+    extra_query: dict[str, Any] | None
 
 
 class DataAPI(BaseAPIClient):
@@ -34,15 +49,20 @@ class DataAPI(BaseAPIClient):
         raw_values = [variable_ids] if isinstance(variable_ids, (str, int)) else list(variable_ids)
         return [int(item) for item in raw_values]
 
-    @staticmethod
-    def _data_by_variable_params(
-        years: list[int] | None,
-        unit_parent_id: str | None,
-        unit_level: int | None,
-        aggregate_id: int | None,
-        page: int | None,
-        extra_query: dict[str, Any] | None,
-    ) -> dict[str, Any]:
+    def _prepare_variable_request(
+        self,
+        *,
+        years: list[int] | None = None,
+        unit_parent_id: str | None = None,
+        unit_level: int | None = None,
+        aggregate_id: int | None = None,
+        page: int | None = None,
+        extra_query: dict[str, Any] | None = None,
+        format: FormatLiteral | None = None,
+        lang: LanguageLiteral | None = None,
+        if_none_match: str | None = None,
+        if_modified_since: str | None = None,
+    ) -> tuple[dict[str, Any], dict[str, str]]:
         params: dict[str, Any] = {}
         if years:
             params["year"] = years
@@ -56,7 +76,13 @@ class DataAPI(BaseAPIClient):
             params["page"] = page
         if extra_query:
             params.update(extra_query)
-        return params
+        return self._prepare_collection_request(
+            extra_params=params,
+            format=format,
+            lang=lang,
+            if_none_match=if_none_match,
+            if_modified_since=if_modified_since,
+        )
 
     def _data_by_unit_params(
         self,
@@ -260,6 +286,34 @@ class DataAPI(BaseAPIClient):
             results_key="results",
         )
 
+    def iter_data_by_variable(
+        self,
+        variable_id: str,
+        *,
+        page_size: int | None = None,
+        max_pages: int | None = None,
+        **filters: Unpack[VariableFilters],
+    ) -> Iterator[dict[str, Any]]:
+        """Stream raw pages with the same filters as get_data_by_variable."""
+        params, headers = self._prepare_variable_request(**filters)
+        return self.iter_pages(
+            f"data/by-variable/{variable_id}", params=params, headers=headers, page_size=page_size, max_pages=max_pages
+        )
+
+    def aiter_data_by_variable(
+        self,
+        variable_id: str,
+        *,
+        page_size: int | None = None,
+        max_pages: int | None = None,
+        **filters: Unpack[VariableFilters],
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream raw pages with the same filters as aget_data_by_variable."""
+        params, headers = self._prepare_variable_request(**filters)
+        return self.aiter_pages(
+            f"data/by-variable/{variable_id}", params=params, headers=headers, page_size=page_size, max_pages=max_pages
+        )
+
     def get_data_by_variable(
         self,
         variable_id: str,
@@ -278,15 +332,13 @@ class DataAPI(BaseAPIClient):
         return_metadata: bool = False,
     ) -> _DataCollectionResult:
         endpoint = f"data/by-variable/{variable_id}"
-        params, headers = self._prepare_collection_request(
-            extra_params=self._data_by_variable_params(
-                years,
-                unit_parent_id,
-                unit_level,
-                aggregate_id,
-                page,
-                extra_query,
-            ),
+        params, headers = self._prepare_variable_request(
+            years=years,
+            unit_parent_id=unit_parent_id,
+            unit_level=unit_level,
+            aggregate_id=aggregate_id,
+            page=page,
+            extra_query=extra_query,
             format=format,
             lang=lang,
             if_none_match=if_none_match,
@@ -476,15 +528,13 @@ class DataAPI(BaseAPIClient):
         return_metadata: bool = False,
     ) -> _DataCollectionResult:
         endpoint = f"data/by-variable/{variable_id}"
-        params, headers = self._prepare_collection_request(
-            extra_params=self._data_by_variable_params(
-                years,
-                unit_parent_id,
-                unit_level,
-                aggregate_id,
-                page,
-                extra_query,
-            ),
+        params, headers = self._prepare_variable_request(
+            years=years,
+            unit_parent_id=unit_parent_id,
+            unit_level=unit_level,
+            aggregate_id=aggregate_id,
+            page=page,
+            extra_query=extra_query,
             format=format,
             lang=lang,
             if_none_match=if_none_match,

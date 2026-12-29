@@ -63,7 +63,7 @@ The persistent cache uses atomic file writes and cross-process locking:
 1. Acquire the interprocess file lock (`quota_cache.lock`)
 2. Reload the cache from disk when the file already exists
 3. Apply changes in memory
-4. Write quota data to a temporary file (`quota_cache.json.tmp`)
+4. Write quota data to a temporary file (`quota_cache.tmp`)
 5. Atomically rename the temp file to `quota_cache.json`
 6. Release the file lock
 
@@ -112,7 +112,8 @@ RateLimiter and AsyncRateLimiter support the following parameters:
 
 ### Cache File Management
 
-The request cache system stores responses in JSON files:
+The persistent quota cache stores timestamps in JSON. The HTTP cache
+uses SQLite. Directories are created on first use.
 
 #### Cache location
 
@@ -122,18 +123,6 @@ The request cache system stores responses in JSON files:
   - Linux: `~/.cache/pybdl/`
   - macOS: `~/Library/Caches/pybdl/`
   - Windows: `%LOCALAPPDATA%\\pybdl\\cache\\`
-
-#### Cache file structure
-
-Cache files are named based on request parameters: - Format:
-`{method}_{endpoint_hash}.json` - Hash includes: URL, query parameters,
-headers (API key excluded)
-
-#### Cache expiry
-
-- Responses are cached with timestamps
-- Expired entries are automatically ignored
-- Cache files are not automatically cleaned (can be manually deleted)
 
 #### Internal cache helpers
 

@@ -11,7 +11,7 @@ from collections.abc import Generator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from pybdl.utils.cache import resolve_cache_file_path
+from pybdl.utils.cache import _cache_directory
 
 
 class PersistentQuotaCache:
@@ -25,12 +25,9 @@ class PersistentQuotaCache:
         use_global_cache: bool = False,
     ) -> None:
         self.enabled = enabled
-        self.cache_file = Path(
-            resolve_cache_file_path(
-                "quota_cache.json",
-                use_global_cache=use_global_cache,
-                custom_file=str(cache_file) if cache_file is not None else None,
-            )
+        # _interprocess_lock creates the directory on first I/O, possibly in a worker.
+        self.cache_file = (
+            Path(cache_file) if cache_file else Path(_cache_directory(use_global_cache)) / "quota_cache.json"
         )
         self._thread_lock = threading.Lock()
         self._data: dict[str, Any] = {}

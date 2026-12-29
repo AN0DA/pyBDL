@@ -86,10 +86,25 @@ payload_with_meta = bdl.api.data.get_data_by_variable_with_metadata(
 )
 ```
 
+### Streaming results
+
+Process one DataFrame at a time. Stopping the loop skips all later pages.
+
+```python
+from pybdl import BDL
+
+with BDL() as bdl:
+    for frame in bdl.data.iter_data_by_variable("3643", years=[2021], page_size=100):
+        print(len(frame), frame["unit_id"].iloc[0])
+```
+
+See the [streaming examples](docs/main_client.md#streaming-pages-and-records)
+for async iteration, raw JSON pages and individual records.
+
 ## Highlights
 
 - Automatic pagination helpers for collection endpoints
-- Sync and async endpoint clients
+- Shared connection pools across endpoints, one for each of sync and async
 - Built-in rate limiting with persistent quota tracking
 - Configurable retry/backoff for transient HTTP failures
 - Reference-data enrichment via `enrich=[...]`
@@ -97,7 +112,7 @@ payload_with_meta = bdl.api.data.get_data_by_variable_with_metadata(
 
 ## Performance
 
-After `uv sync --group dev`, run `make benchmark` for six offline measurements.
+After `uv sync --group dev`, run `make benchmark` for nine offline measurements.
 The [benchmark guide](benchmarks/README.md) covers workloads, JSON reports and
 how to compare two revisions on the same machine.
 
@@ -105,7 +120,11 @@ how to compare two revisions on the same machine.
 
 Documentation uses [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) with
 [mkdocstrings](https://mkdocstrings.github.io/) and [mike](https://github.com/jimporter/mike) for versioned
-[GitHub Pages](https://pages.github.com/) (`gh-pages` branch). To build locally:
+[GitHub Pages](https://pages.github.com/) (`gh-pages` branch).
+
+Use Python 3.11.5 or later to build the docs or run Jupyter Notebook.
+On Python 3.11.0–3.11.4, the dev group skips Notebook. The library and
+its tests still support Python 3.11.
 
 ```bash
 uv sync --group docs

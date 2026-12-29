@@ -1,8 +1,11 @@
 """Construct httpx clients with optional hishel HTTP caching."""
 
-from collections.abc import Mapping
+import sqlite3
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
+import anysqlite
 import httpx
 from hishel import AsyncSqliteStorage, FilterPolicy, SyncSqliteStorage
 from hishel.httpx import AsyncCacheClient, SyncCacheClient
@@ -10,8 +13,27 @@ from hishel.httpx import AsyncCacheClient, SyncCacheClient
 from pybdl.config import CacheBackend
 
 
-def _cache_policy() -> FilterPolicy:
-    return FilterPolicy()
+@contextmanager
+def _cache_connection(backend: CacheBackend | None, path: Path | None) -> Iterator[sqlite3.Connection | None]:
+    # Hishel resolves database names relative to a cache directory, even ":memory:".
+    # Opening SQLite here also keeps directory creation in the async factory's worker.
+    if backend == "memory":
+        database = ":memory:"
+    elif backend == "file" and path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        database = str(path)
+    else:
+        yield None
+        return
+
+    # Hishel serializes sync access and anysqlite serializes async access.
+    connection = sqlite3.connect(database, check_same_thread=False)
+    try:
+        yield connection
+    except BaseException:
+        # On successful construction ownership passes to the HTTP client's storage.
+        connection.close()
+        raise
 
 
 def build_sync_http_client(
@@ -21,21 +43,15 @@ def build_sync_http_client(
     default_headers: Mapping[str, str],
     proxy: str | None,
 ) -> httpx.Client:
-    if cache_backend == "memory":
+    with _cache_connection(cache_backend, http_cache_db_path) as connection:
+        if connection is None:
+            return httpx.Client(headers=default_headers, proxy=proxy)
         return SyncCacheClient(
             headers=default_headers,
             proxy=proxy,
-            storage=SyncSqliteStorage(database_path=":memory:"),
-            policy=_cache_policy(),
+            storage=SyncSqliteStorage(connection=connection),
+            policy=FilterPolicy(),
         )
-    if cache_backend == "file" and http_cache_db_path is not None:
-        return SyncCacheClient(
-            headers=default_headers,
-            proxy=proxy,
-            storage=SyncSqliteStorage(database_path=str(http_cache_db_path)),
-            policy=_cache_policy(),
-        )
-    return httpx.Client(headers=default_headers, proxy=proxy)
 
 
 def build_async_http_client(
@@ -45,18 +61,12 @@ def build_async_http_client(
     default_headers: Mapping[str, str],
     proxy: str | None,
 ) -> httpx.AsyncClient:
-    if cache_backend == "memory":
+    with _cache_connection(cache_backend, http_cache_db_path) as connection:
+        if connection is None:
+            return httpx.AsyncClient(headers=default_headers, proxy=proxy)
         return AsyncCacheClient(
             headers=default_headers,
             proxy=proxy,
-            storage=AsyncSqliteStorage(database_path=":memory:"),
-            policy=_cache_policy(),
+            storage=AsyncSqliteStorage(connection=anysqlite.Connection(connection)),
+            policy=FilterPolicy(),
         )
-    if cache_backend == "file" and http_cache_db_path is not None:
-        return AsyncCacheClient(
-            headers=default_headers,
-            proxy=proxy,
-            storage=AsyncSqliteStorage(database_path=str(http_cache_db_path)),
-            policy=_cache_policy(),
-        )
-    return httpx.AsyncClient(headers=default_headers, proxy=proxy)
