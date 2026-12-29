@@ -34,17 +34,10 @@ class AsyncRateLimiter(RateLimiterBase):
             return None
 
         while True:
-            sleep_time = 0.0
             async with self.lock:
-                if self.cache and self.cache.enabled:
-                    self._sync_from_cache()
-                now = self._now()
-                self._cleanup_expired(now)
-                wait_time = self._compute_wait(now)
-                if wait_time <= 0 and self._try_record(now):
-                    return now
-                sleep_time = self._check_wait_and_raise(wait_time) if wait_time > 0 else 0.0
-
+                recorded, sleep_time = self._try_acquire()
+            if recorded is not None:
+                return recorded
             if sleep_time > 0:
                 await asyncio.sleep(sleep_time)
 
@@ -56,42 +49,30 @@ class AsyncRateLimiter(RateLimiterBase):
 
     def get_remaining_quota(self) -> dict[int, int]:
         """Return a snapshot without mutating state or awaiting a lock."""
-        now = self._now()
         if self.cache and self.cache.enabled:
+            snapshot = self.cache.read_periods(self._cache_period_configs(), buffer_seconds=self.buffer_seconds)
             return {
-                period: max(
-                    0,
-                    self._get_limit(period)
-                    - len(
-                        self.cache.get_valid_timestamps(
-                            f"{self.cache_key}_{period}",
-                            now,
-                            period,
-                            buffer_seconds=self.buffer_seconds,
-                        )
-                    ),
-                )
+                period: max(0, self._get_limit(period) - len(snapshot[f"{self.cache_key}_{period}"]))
                 for period in self.quotas
             }
 
+        now = self._now()
         return {
             period: max(
                 0,
-                self._get_limit(period) - len([value for value in self.calls[period] if value > now - period]),
+                self._get_limit(period) - sum(value > now - period for value in self.calls[period]),
             )
             for period in self.quotas
         }
 
     async def get_remaining_quota_async(self) -> dict[int, int]:
         async with self.lock:
-            if self.cache and self.cache.enabled:
-                self._sync_from_cache()
+            self._sync_from_cache()
             return self._get_remaining(self._now())
 
     async def seconds_until_available(self) -> float:
         async with self.lock:
-            if self.cache and self.cache.enabled:
-                self._sync_from_cache()
+            self._sync_from_cache()
             return self._seconds_until_available_at(self._now())
 
     def reset(self) -> None:

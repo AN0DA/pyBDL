@@ -2,6 +2,7 @@ import asyncio
 import time
 import warnings
 from collections.abc import AsyncIterator, Iterator, Mapping
+from threading import Lock
 from typing import Any, Literal, cast, overload
 
 import httpx
@@ -66,19 +67,47 @@ class BaseAPIClient:
         )
         self._proxy_url = self._build_proxy_url()
         self._http_cache_path = resolve_http_cache_db_path(config.cache_backend, self._quota_cache.cache_file)
-        default_headers = self._build_default_headers(extra_headers)
-        self.session = build_sync_http_client(
-            cache_backend=config.cache_backend,
-            http_cache_db_path=self._http_cache_path,
-            default_headers=default_headers,
-            proxy=self._proxy_url,
-        )
-        self._async_client = build_async_http_client(
-            cache_backend=config.cache_backend,
-            http_cache_db_path=self._http_cache_path,
-            default_headers=default_headers,
-            proxy=self._proxy_url,
-        )
+        self._cache_backend = config.cache_backend
+        self._default_headers = self._build_default_headers(extra_headers)
+        self._client_lock = Lock()
+        self._sync_session: httpx.Client | None = None
+        self._async_session: httpx.AsyncClient | None = None
+        self._sync_closed = False
+        self._async_closed = False
+
+    @property
+    def session(self) -> httpx.Client:
+        """Create the sync connection pool only when this endpoint is used."""
+        with self._client_lock:
+            if self._sync_session is None:
+                if self._sync_closed:
+                    raise RuntimeError("The synchronous client is closed.")
+                self._sync_session = build_sync_http_client(
+                    cache_backend=self._cache_backend,
+                    http_cache_db_path=self._http_cache_path,
+                    default_headers=self._default_headers,
+                    proxy=self._proxy_url,
+                )
+            return self._sync_session
+
+    @session.setter
+    def session(self, client: httpx.Client) -> None:
+        with self._client_lock:
+            self._sync_session = client
+
+    @property
+    def _async_client(self) -> httpx.AsyncClient:
+        with self._client_lock:
+            if self._async_session is None:
+                if self._async_closed:
+                    raise RuntimeError("The asynchronous client is closed.")
+                self._async_session = build_async_http_client(
+                    cache_backend=self._cache_backend,
+                    http_cache_db_path=self._http_cache_path,
+                    default_headers=self._default_headers,
+                    proxy=self._proxy_url,
+                )
+            return self._async_session
 
     def _build_proxy_url(self) -> str | None:
         if not self.config.proxy_url:
@@ -102,12 +131,20 @@ class BaseAPIClient:
 
     def close(self) -> None:
         """Close synchronous HTTP resources."""
-        self.session.close()
+        with self._client_lock:
+            self._sync_closed = True
+            session = self._sync_session
+        if session is not None:
+            session.close()
 
     async def aclose(self) -> None:
         """Close synchronous and asynchronous HTTP resources."""
         self.close()
-        await self._async_client.aclose()
+        with self._client_lock:
+            self._async_closed = True
+            session = self._async_session
+        if session is not None:
+            await session.aclose()
 
     def __enter__(self) -> "BaseAPIClient":
         return self
@@ -212,11 +249,13 @@ class BaseAPIClient:
     def _metadata_from_response(data: dict[str, Any], results_key: str) -> dict[str, Any]:
         return {key: value for key, value in data.items() if key not in {results_key, "page", "pageSize", "links"}}
 
-    def _merge_headers(self, headers: Mapping[str, str] | None = None) -> dict[str, str]:
-        request_headers = {key: str(value) for key, value in self.session.headers.items()}
-        if headers:
-            request_headers.update({key: str(value) for key, value in headers.items()})
-        return request_headers
+    def _request_query(self, url: str, params: dict[str, Any] | None) -> dict[str, Any] | None:
+        # A pagination link already contains its query. Passing params would replace it.
+        if params is None and "?" in url:
+            return None
+        query = params.copy() if params else {}
+        query.setdefault("lang", getattr(self.config.language, "value", self.config.language))
+        return query
 
     def _extract_error_detail(self, response: httpx.Response) -> Any:
         try:
@@ -289,12 +328,8 @@ class BaseAPIClient:
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        query = params.copy() if params else None
-        lang = self.config.language.value if hasattr(self.config.language, "value") else self.config.language
-        if params is not None or "?" not in url:
-            query = query or {}
-            query.setdefault("lang", lang)
-        request_headers = self._merge_headers(headers)
+        query = self._request_query(url, params)
+        session = self.session
 
         last_error: Exception | None = None
         retries_other = 0
@@ -304,7 +339,7 @@ class BaseAPIClient:
         for _ in range(max_iterations):
             reservation = self._sync_limiter.acquire()
             try:
-                response = self.session.request(method, url, params=query, headers=request_headers)
+                response = session.request(method, url, params=query, headers=headers)
             except httpx.HTTPError as exc:
                 last_error = exc
                 if retries_other < self.config.request_retries:
@@ -734,12 +769,8 @@ class BaseAPIClient:
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
-        query = params.copy() if params else None
-        lang = self.config.language.value if hasattr(self.config.language, "value") else self.config.language
-        if params is not None or "?" not in url:
-            query = query or {}
-            query.setdefault("lang", lang)
-        request_headers = self._merge_headers(headers)
+        query = self._request_query(url, params)
+        session = self._async_client
 
         last_error: Exception | None = None
         retries_other = 0
@@ -749,7 +780,7 @@ class BaseAPIClient:
         for _ in range(max_iterations):
             reservation = await self._async_limiter.acquire()
             try:
-                response = await self._async_client.request(method, url, params=query, headers=request_headers)
+                response = await session.request(method, url, params=query, headers=headers)
             except httpx.HTTPError as exc:
                 last_error = exc
                 if retries_other < self.config.request_retries:

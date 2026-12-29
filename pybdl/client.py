@@ -10,16 +10,16 @@ from pybdl.config import BDLConfig
 class APINamespace:
     """Typed namespace for low-level API clients."""
 
-    aggregates: Any
-    attributes: Any
-    data: Any
-    levels: Any
-    measures: Any
-    subjects: Any
-    units: Any
-    variables: Any
-    version: Any
-    years: Any
+    aggregates: api.AggregatesAPI
+    attributes: api.AttributesAPI
+    data: api.DataAPI
+    levels: api.LevelsAPI
+    measures: api.MeasuresAPI
+    subjects: api.SubjectsAPI
+    units: api.UnitsAPI
+    variables: api.VariablesAPI
+    version: api.VersionAPI
+    years: api.YearsAPI
 
 
 class BDL:

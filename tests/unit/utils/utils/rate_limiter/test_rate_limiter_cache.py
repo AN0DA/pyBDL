@@ -217,3 +217,76 @@ def test_async_rate_limiter_release_refunds_quota() -> None:
     import asyncio
 
     asyncio.run(run())
+
+
+@pytest.mark.unit
+def test_quota_operations_read_the_file_once_for_all_periods(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import Mock
+
+    cache = rate_limiter.PersistentQuotaCache(cache_file=tmp_path / "quotas.json")
+    cache.set("anon_60", [])
+    load = Mock(wraps=cache._load)
+    monkeypatch.setattr(cache, "_load", load)
+    limiter = rate_limiter.RateLimiter({60: 3, 900: 10, 43200: 20, 604800: 30}, False, cache)
+    load.assert_not_called()
+    limiter.acquire()
+    load.assert_called_once()
+    load.reset_mock()
+    assert limiter.get_remaining_quota() == {60: 2, 900: 9, 43200: 19, 604800: 29}
+    load.assert_called_once()
+    load.reset_mock()
+    limiter.reset()
+    load.assert_called_once()
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_external_refunds_and_equal_timestamps_are_visible(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "shared.json"
+    first = rate_limiter.RateLimiter({60: 2}, False, rate_limiter.PersistentQuotaCache(cache_file=path))
+    second = rate_limiter.AsyncRateLimiter({60: 2}, False, rate_limiter.PersistentQuotaCache(cache_file=path))
+    monkeypatch.setattr(time, "time", lambda: 1000.0)
+
+    one = first.acquire()
+    two = await second.acquire()
+    assert one == two == 1000.0
+    assert first.get_remaining_quota() == {60: 0}
+    assert await second.get_remaining_quota_async() == {60: 0}
+    with pytest.raises(rate_limiter.BDLRateLimitError):
+        first.acquire()
+    await second.release(two)
+    assert first.get_remaining_quota() == {60: 1}
+    first.release(one)
+    assert await second.get_remaining_quota_async() == {60: 2}
+
+
+@pytest.mark.unit
+def test_failed_reservation_uses_full_snapshot_and_correct_expiry(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = rate_limiter.PersistentQuotaCache(cache_file=tmp_path / "quotas.json")
+    monkeypatch.setattr(time, "time", lambda: 1000.0)
+    cache.set("anon_60", [945.0, 960.0, 995.0])
+    cache.set("anon_900", [500.0])
+    limiter = rate_limiter.RateLimiter({60: 2, 900: 3}, False, cache)
+    with pytest.raises(rate_limiter.BDLRateLimitError) as error:
+        limiter.acquire()
+    assert error.value.retry_after == pytest.approx(20.05)
+    assert cache.get("anon_900") == [500.0]
+    assert limiter.get_remaining_quota() == {60: 0, 900: 2}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("contents", ["not-json", "[]", '{"anon_60": 1}', '{"anon_60": [0, "bad", 2000]}'])
+def test_invalid_cache_entries_do_not_block_reservations(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, contents: str
+) -> None:
+    cache_file = tmp_path / "invalid.json"
+    cache_file.write_text(contents, encoding="utf-8")
+    monkeypatch.setattr(time, "time", lambda: 1000.0)
+    cache = rate_limiter.PersistentQuotaCache(cache_file=cache_file)
+    limiter = rate_limiter.RateLimiter({60: 1}, False, cache)
+    assert limiter.acquire() == 1000.0
+    assert cache.get("anon_60") == [1000.0]

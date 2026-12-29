@@ -6,7 +6,8 @@ import contextlib
 import json
 import sys
 import threading
-from collections.abc import Generator, Sequence
+import time
+from collections.abc import Generator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -33,10 +34,6 @@ class PersistentQuotaCache:
         )
         self._thread_lock = threading.Lock()
         self._data: dict[str, Any] = {}
-        if self.enabled:
-            self._ensure_cache_dir()
-            with self._interprocess_lock():
-                pass
 
     def _cache_path(self) -> Path:
         return Path(self.cache_file)
@@ -100,8 +97,9 @@ class PersistentQuotaCache:
             cache_path = self._cache_path()
             if cache_path.exists():
                 with cache_path.open(encoding="utf-8") as handle:
-                    self._data = json.load(handle)
-        except (json.JSONDecodeError, OSError):
+                    data = json.load(handle)
+                self._data = data if isinstance(data, dict) else {}
+        except (ValueError, OSError):
             self._data = {}
 
     @staticmethod
@@ -129,7 +127,7 @@ class PersistentQuotaCache:
     def get(self, key: str) -> Any:
         if not self.enabled:
             return []
-        with self._thread_lock:
+        with self._interprocess_lock():
             value = self._data.get(key, [])
             return list(value) if isinstance(value, list) else value
 
@@ -150,10 +148,14 @@ class PersistentQuotaCache:
             return self.filter_valid_timestamps(raw, now, period, buffer_seconds=buffer_seconds)
 
     def set(self, key: str, value: Any) -> None:
+        self.set_many({key: value})
+
+    def set_many(self, values: Mapping[str, Any]) -> None:
+        """Replace all requested periods in one transaction, including during reset."""
         if not self.enabled:
             return
         with self._interprocess_lock():
-            self._data[key] = value
+            self._data.update(values)
             self._save_unlocked()
 
     def _clean_list(
@@ -170,8 +172,6 @@ class PersistentQuotaCache:
         if cleanup_older_than is not None:
             cutoff = cleanup_older_than
         elif effective_period is not None:
-            import time
-
             cutoff = time.time() - effective_period
         else:
             return [float(value) for value in current if isinstance(value, int | float)]
@@ -196,6 +196,53 @@ class PersistentQuotaCache:
             self._save_unlocked()
             return True
 
+    def _valid_periods_unlocked(
+        self, periods: Sequence[tuple[str, int, int]], now: float, buffer_seconds: float
+    ) -> dict[str, list[float]]:
+        snapshot = {}
+        for key, _, period in periods:
+            raw = self._data.get(key)
+            snapshot[key] = (
+                self.filter_valid_timestamps(raw, now, period, buffer_seconds=buffer_seconds)
+                if isinstance(raw, list)
+                else []
+            )
+        return snapshot
+
+    def read_periods(
+        self, periods: Sequence[tuple[str, int, int]], *, buffer_seconds: float = 0.05
+    ) -> dict[str, list[float]]:
+        """Read all quota windows from a single revision of the cache file."""
+        if not self.enabled:
+            return {key: [] for key, _, _ in periods}
+        with self._interprocess_lock():
+            return self._valid_periods_unlocked(periods, time.time(), buffer_seconds)
+
+    def reserve(
+        self,
+        periods: Sequence[tuple[str, int, int]],
+        *,
+        buffer_seconds: float = 0.05,
+        value: float | None = None,
+    ) -> tuple[float | None, dict[str, list[float]]]:
+        """Return the reservation (None if full) and the windows used for that decision."""
+        if not self.enabled:
+            timestamp = time.time() if value is None else value
+            return timestamp, {key: [] for key, _, _ in periods}
+        with self._interprocess_lock():
+            # A competing worker may have recorded requests while we waited for the lock.
+            now = time.time()
+            snapshot = self._valid_periods_unlocked(periods, now, buffer_seconds)
+            if any(len(snapshot[key]) >= limit for key, limit, _ in periods):
+                return None, snapshot
+
+            timestamp = now if value is None else value
+            for key, timestamps in snapshot.items():
+                timestamps.append(timestamp)
+                self._data[key] = timestamps.copy()
+            self._save_unlocked()
+            return timestamp, snapshot
+
     def try_record_all_periods(
         self,
         periods_config: Sequence[tuple[str, int, int]],
@@ -204,34 +251,11 @@ class PersistentQuotaCache:
         """Atomically record one timestamp for every tracked period."""
         if not self.enabled:
             return True
-
-        with self._interprocess_lock():
-            staged: dict[str, list[float]] = {}
-            for key, max_length, period in periods_config:
-                current = self._clean_list(key, period=period)
-                if len(current) >= max_length:
-                    return False
-                staged[key] = current
-
-            for key, _, _ in periods_config:
-                staged[key].append(value)
-                self._data[key] = staged[key]
-
-            self._save_unlocked()
-            return True
+        recorded, _ = self.reserve(periods_config, value=value)
+        return recorded is not None
 
     def remove_last_if_matches(self, key: str, value: float) -> bool:
-        if not self.enabled:
-            return False
-        with self._interprocess_lock():
-            current = list(self._data.get(key, []))
-            for index in range(len(current) - 1, -1, -1):
-                if current[index] == value:
-                    del current[index]
-                    self._data[key] = current
-                    self._save_unlocked()
-                    return True
-            return False
+        return self.remove_from_all_periods([key], value)
 
     def remove_from_all_periods(self, keys: Sequence[str], value: float) -> bool:
         """Atomically remove a timestamp from all tracked periods."""
